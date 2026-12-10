@@ -1,0 +1,79 @@
+@startuml
+skinparam backgroundColor #1E1E1E
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam participantPadding 14
+skinparam participantBackgroundColor #2B2B2B
+skinparam participantBorderColor #666666
+skinparam participantFontColor #F0F0F0
+skinparam actorBackgroundColor #2B2B2B
+skinparam actorBorderColor #666666
+skinparam actorFontColor #F0F0F0
+skinparam sequenceArrowColor #DDDDDD
+skinparam sequenceArrowFontColor #F0F0F0
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #888888
+skinparam sequenceGroupFontColor #EEEEEE
+skinparam sequenceGroupBodyBackgroundColor #242424
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+actor "用户" as user
+participant "ItemListPanel / MyItemPanel" as panel
+participant "ItemEditDialog" as dialog
+participant "ItemServiceImpl" as itemService
+participant "Validator" as validator
+participant "CategoryDao" as categoryDao
+participant "ItemDao" as itemDao
+participant "AbstractService" as audit
+participant "DataChangeBus" as bus
+
+note over panel
+  界面经 UiTask 在后台线程调用服务，图中省略线程封装。
+end note
+
+user -> panel : 点击「发布物品」/「编辑」
+activate panel
+panel -> dialog : 打开 ItemEditDialog
+activate dialog
+user -> dialog : 填写名称、分类、价格、描述、标签，点击保存
+dialog -> itemService : publish(item, ownerId)
+activate itemService
+itemService -> validator : validateTitle / validateDescription / validatePrice
+activate validator
+validator --> itemService : 校验通过，或抛出 ValidationException
+deactivate validator
+
+alt 字段校验失败
+  itemService -> audit : audit(ITEM_PUBLISH, FAIL, 原因)
+  itemService --> dialog : ValidationException
+  dialog --> user : 高亮字段并提示
+else 校验通过
+  itemService -> categoryDao : findById(categoryId)
+  activate categoryDao
+  categoryDao --> itemService : Optional<Category>
+  deactivate categoryDao
+  alt 分类不存在或已停用
+    itemService -> audit : audit(ITEM_PUBLISH, FAIL, 原因)
+    itemService --> dialog : ValidationException
+    dialog --> user : 提示更换分类
+  else 分类可用
+    itemService -> itemService : 设置 ownerId、status=ON_SALE、规范化标签
+    itemService -> itemDao : insert(item)
+    activate itemDao
+    itemDao --> itemService : newItemId
+    deactivate itemDao
+    itemService -> audit : audit(ITEM_PUBLISH, SUCCESS, 物品编号)
+    itemService -> bus : publish(ITEM)
+    itemService --> dialog : Item
+    dialog --> panel : 关闭并提示发布成功
+    bus -> panel : 刷新列表
+    panel --> user : 显示新物品
+  end
+end
+deactivate itemService
+deactivate dialog
+deactivate panel
+@enduml

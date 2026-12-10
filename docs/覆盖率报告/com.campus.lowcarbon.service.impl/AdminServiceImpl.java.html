@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">AdminServiceImpl.java</span></div><h1>AdminServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.dao.CategoryDao;
+import com.campus.lowcarbon.dao.FlowRecordDao;
+import com.campus.lowcarbon.dao.ItemDao;
+import com.campus.lowcarbon.dao.OperationLogDao;
+import com.campus.lowcarbon.dao.UserDao;
+import com.campus.lowcarbon.db.DatabaseManager;
+import com.campus.lowcarbon.db.SchemaInitializer;
+import com.campus.lowcarbon.db.TransactionTemplate;
+import com.campus.lowcarbon.exception.AppException;
+import com.campus.lowcarbon.exception.BusinessException;
+import com.campus.lowcarbon.exception.ValidationException;
+import com.campus.lowcarbon.model.entity.Category;
+import com.campus.lowcarbon.model.entity.FlowRecord;
+import com.campus.lowcarbon.model.entity.Item;
+import com.campus.lowcarbon.model.entity.OperationLog;
+import com.campus.lowcarbon.model.entity.User;
+import com.campus.lowcarbon.model.enums.CategoryStatus;
+import com.campus.lowcarbon.model.enums.FlowStatus;
+import com.campus.lowcarbon.model.enums.ItemStatus;
+import com.campus.lowcarbon.model.enums.UserStatus;
+import com.campus.lowcarbon.pattern.DataChangeBus;
+import com.campus.lowcarbon.service.AdminService;
+import com.campus.lowcarbon.util.LogUtil;
+import com.campus.lowcarbon.util.Validator;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+public class AdminServiceImpl extends AbstractService implements AdminService {
+
+    private final UserDao userDao;
+    private final ItemDao itemDao;
+    private final CategoryDao categoryDao;
+    private final FlowRecordDao flowRecordDao;
+    private final TransactionTemplate transactionTemplate;
+    private final DatabaseManager databaseManager;
+
+    public AdminServiceImpl(UserDao userDao, ItemDao itemDao, CategoryDao categoryDao,
+                            FlowRecordDao flowRecordDao, TransactionTemplate transactionTemplate,
+                            OperationLogDao operationLogDao, DatabaseManager databaseManager) {
+<span class="fc" id="L48">        super(operationLogDao);</span>
+<span class="fc" id="L49">        this.userDao = userDao;</span>
+<span class="fc" id="L50">        this.itemDao = itemDao;</span>
+<span class="fc" id="L51">        this.categoryDao = categoryDao;</span>
+<span class="fc" id="L52">        this.flowRecordDao = flowRecordDao;</span>
+<span class="fc" id="L53">        this.transactionTemplate = transactionTemplate;</span>
+<span class="fc" id="L54">        this.databaseManager = databaseManager;</span>
+<span class="fc" id="L55">    }</span>
+
+    @Override
+    public List&lt;User&gt; searchUsers(String keyword, UserStatus status, long adminId) {
+<span class="fc" id="L59">        requireAdmin(adminId);</span>
+<span class="fc" id="L60">        return userDao.search(keyword, status);</span>
+    }
+
+    @Override
+    public void setUserStatus(long targetUserId, UserStatus status, long adminId) {
+        try {
+<span class="fc" id="L66">            requireAdmin(adminId);</span>
+<span class="fc" id="L67">            User target = userDao.findById(targetUserId)</span>
+<span class="fc" id="L68">                    .orElseThrow(() -&gt; new BusinessException(&quot;用户不存在&quot;));</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            if (targetUserId == adminId) {</span>
+<span class="fc" id="L70">                throw new BusinessException(&quot;不能修改自己的账号状态&quot;);</span>
+            }
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">            if (target.isAdmin()) {</span>
+<span class="nc" id="L73">                throw new BusinessException(&quot;不能禁用管理员账号&quot;);</span>
+            }
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            if (target.getStatus() == status) {</span>
+<span class="fc" id="L76">                return;</span>
+            }
+<span class="fc" id="L78">            userDao.updateStatus(targetUserId, status);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            audit(adminId, status == UserStatus.DISABLED ? &quot;ADMIN_USER_DISABLE&quot; : &quot;ADMIN_USER_ENABLE&quot;,</span>
+<span class="fc" id="L80">                    &quot;USER&quot;, targetUserId, &quot;目标用户：&quot; + target.getUsername(), true);</span>
+<span class="fc" id="L81">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.USER);</span>
+<span class="fc" id="L82">        } catch (AppException e) {</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">            audit(adminId, status == UserStatus.DISABLED ? &quot;ADMIN_USER_DISABLE&quot; : &quot;ADMIN_USER_ENABLE&quot;,</span>
+<span class="fc" id="L84">                    &quot;USER&quot;, targetUserId, &quot;失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L85">            throw e;</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">    }</span>
+
+    @Override
+    public List&lt;Item&gt; listAllItems(String keyword, ItemStatus status, long adminId) {
+<span class="fc" id="L91">        requireAdmin(adminId);</span>
+<span class="fc" id="L92">        return itemDao.listAll(keyword, status);</span>
+    }
+
+    @Override
+    public List&lt;Item&gt; listUserItems(long userId, long adminId) {
+<span class="fc" id="L97">        requireAdmin(adminId);</span>
+<span class="fc" id="L98">        return itemDao.listByOwner(userId, null);</span>
+    }
+
+    @Override
+    public void violateOffShelf(long itemId, String reason, long adminId) {
+        try {
+<span class="fc" id="L104">            requireAdmin(adminId);</span>
+<span class="pc bpc" id="L105" title="1 of 4 branches missed.">            if (reason == null || reason.isBlank()) {</span>
+<span class="fc" id="L106">                throw new ValidationException(&quot;请填写违规下架原因&quot;);</span>
+            }
+<span class="fc" id="L108">            String finalReason = reason.trim();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">            if (finalReason.length() &gt; 200) {</span>
+<span class="fc" id="L110">                throw new ValidationException(&quot;下架原因不能超过 200 个字&quot;);</span>
+            }
+<span class="fc" id="L112">            transactionTemplate.execute(() -&gt; {</span>
+<span class="fc" id="L113">                Item item = itemDao.findById(itemId)</span>
+<span class="fc" id="L114">                        .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">                if (item.getStatus() == ItemStatus.VIOLATED) {</span>
+<span class="fc" id="L116">                    throw new BusinessException(&quot;该物品已经是违规下架状态&quot;);</span>
+                }
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                if (item.getStatus() == ItemStatus.COMPLETED) {</span>
+<span class="fc" id="L119">                    throw new BusinessException(&quot;已完成的物品不能违规下架&quot;);</span>
+                }
+<span class="fc bfc" id="L121" title="All 2 branches covered.">                for (FlowRecord flow : flowRecordDao.listActiveByItem(itemId)) {</span>
+<span class="fc" id="L122">                    flowRecordDao.updateStatus(flow.getId(), FlowStatus.CANCELLED,</span>
+                            &quot;物品被管理员违规下架&quot;, null, null);
+<span class="fc" id="L124">                }</span>
+<span class="fc" id="L125">                itemDao.updateStatus(itemId, ItemStatus.VIOLATED, finalReason);</span>
+<span class="fc" id="L126">                audit(adminId, &quot;ADMIN_ITEM_VIOLATE&quot;, &quot;ITEM&quot;, itemId,</span>
+<span class="fc" id="L127">                        &quot;物品：&quot; + item.getTitle() + &quot;，原因：&quot; + finalReason, true);</span>
+<span class="fc" id="L128">            });</span>
+<span class="fc" id="L129">        } catch (AppException e) {</span>
+<span class="fc" id="L130">            audit(adminId, &quot;ADMIN_ITEM_VIOLATE&quot;, &quot;ITEM&quot;, itemId,</span>
+<span class="fc" id="L131">                    &quot;违规下架失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L132">            throw e;</span>
+<span class="fc" id="L133">        }</span>
+<span class="fc" id="L134">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L135">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.FLOW);</span>
+<span class="fc" id="L136">    }</span>
+
+    @Override
+    public List&lt;Category&gt; listAllCategories(long adminId) {
+<span class="fc" id="L140">        requireAdmin(adminId);</span>
+<span class="fc" id="L141">        return categoryDao.findAll(false);</span>
+    }
+
+    @Override
+    public void addCategory(Category category, long adminId) {
+        try {
+<span class="fc" id="L147">            requireAdmin(adminId);</span>
+<span class="fc" id="L148">            Validator.validateCategoryName(category.getName());</span>
+<span class="fc" id="L149">            Validator.validateCo2Factor(category.getCo2Factor());</span>
+<span class="fc" id="L150">            String name = category.getName().trim();</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">            if (categoryDao.findByName(name).isPresent()) {</span>
+<span class="fc" id="L152">                throw new ValidationException(&quot;类别名称已存在&quot;);</span>
+            }
+<span class="fc" id="L154">            category.setName(name);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">            category.setStatus(category.getStatus() == null ? CategoryStatus.ACTIVE : category.getStatus());</span>
+<span class="fc" id="L156">            long id = categoryDao.insert(category);</span>
+<span class="fc" id="L157">            category.setId(id);</span>
+<span class="fc" id="L158">            audit(adminId, &quot;ADMIN_CATEGORY_ADD&quot;, &quot;CATEGORY&quot;, id, &quot;新增类别：&quot; + name, true);</span>
+<span class="fc" id="L159">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.CATEGORY);</span>
+<span class="fc" id="L160">        } catch (AppException e) {</span>
+<span class="pc bpc" id="L161" title="2 of 4 branches missed.">            Long targetId = category != null &amp;&amp; category.getId() &gt; 0 ? category.getId() : null;</span>
+<span class="fc" id="L162">            audit(adminId, &quot;ADMIN_CATEGORY_ADD&quot;, &quot;CATEGORY&quot;, targetId,</span>
+<span class="fc" id="L163">                    &quot;新增类别失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L164">            throw e;</span>
+<span class="fc" id="L165">        }</span>
+<span class="fc" id="L166">    }</span>
+
+    @Override
+    public void updateCategory(Category category, long adminId) {
+        try {
+<span class="fc" id="L171">            requireAdmin(adminId);</span>
+<span class="fc" id="L172">            Validator.validateCategoryName(category.getName());</span>
+<span class="fc" id="L173">            Validator.validateCo2Factor(category.getCo2Factor());</span>
+<span class="fc" id="L174">            Category existing = categoryDao.findById(category.getId())</span>
+<span class="fc" id="L175">                    .orElseThrow(() -&gt; new BusinessException(&quot;类别不存在&quot;));</span>
+<span class="fc" id="L176">            String name = category.getName().trim();</span>
+<span class="fc" id="L177">            categoryDao.findByName(name).ifPresent(found -&gt; {</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">                if (found.getId() != category.getId()) {</span>
+<span class="fc" id="L179">                    throw new ValidationException(&quot;类别名称已存在&quot;);</span>
+                }
+<span class="nc" id="L181">            });</span>
+<span class="fc" id="L182">            category.setName(name);</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">            if (category.getStatus() == null) {</span>
+<span class="nc" id="L184">                category.setStatus(existing.getStatus());</span>
+            }
+<span class="fc" id="L186">            categoryDao.update(category);</span>
+<span class="fc" id="L187">            audit(adminId, &quot;ADMIN_CATEGORY_UPDATE&quot;, &quot;CATEGORY&quot;, category.getId(),</span>
+                    &quot;修改类别：&quot; + name, true);
+<span class="fc" id="L189">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.CATEGORY);</span>
+<span class="fc" id="L190">        } catch (AppException e) {</span>
+<span class="pc bpc" id="L191" title="1 of 4 branches missed.">            Long targetId = category != null &amp;&amp; category.getId() &gt; 0 ? category.getId() : null;</span>
+<span class="fc" id="L192">            audit(adminId, &quot;ADMIN_CATEGORY_UPDATE&quot;, &quot;CATEGORY&quot;, targetId,</span>
+<span class="fc" id="L193">                    &quot;修改类别失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L194">            throw e;</span>
+<span class="fc" id="L195">        }</span>
+<span class="fc" id="L196">    }</span>
+
+    @Override
+    public void deleteCategory(long categoryId, long adminId) {
+        try {
+<span class="fc" id="L201">            requireAdmin(adminId);</span>
+<span class="fc" id="L202">            Category existing = categoryDao.findById(categoryId)</span>
+<span class="fc" id="L203">                    .orElseThrow(() -&gt; new BusinessException(&quot;类别不存在&quot;));</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">            if (categoryDao.isReferenced(categoryId)) {</span>
+<span class="fc" id="L205">                throw new BusinessException(&quot;该类别已被物品引用，不能删除&quot;);</span>
+            }
+<span class="fc" id="L207">            categoryDao.delete(categoryId);</span>
+<span class="fc" id="L208">            audit(adminId, &quot;ADMIN_CATEGORY_DELETE&quot;, &quot;CATEGORY&quot;, categoryId,</span>
+<span class="fc" id="L209">                    &quot;删除类别：&quot; + existing.getName(), true);</span>
+<span class="fc" id="L210">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.CATEGORY);</span>
+<span class="fc" id="L211">        } catch (AppException e) {</span>
+<span class="fc" id="L212">            audit(adminId, &quot;ADMIN_CATEGORY_DELETE&quot;, &quot;CATEGORY&quot;, categoryId,</span>
+<span class="fc" id="L213">                    &quot;删除类别失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L214">            throw e;</span>
+<span class="fc" id="L215">        }</span>
+<span class="fc" id="L216">    }</span>
+
+    @Override
+    public List&lt;OperationLog&gt; searchLogs(String keyword, String username, LocalDate from,
+                                         LocalDate to, int limit, long adminId) {
+<span class="fc" id="L221">        requireAdmin(adminId);</span>
+<span class="pc bpc" id="L222" title="1 of 6 branches missed.">        if (from != null &amp;&amp; to != null &amp;&amp; from.isAfter(to)) {</span>
+<span class="fc" id="L223">            throw new ValidationException(&quot;开始日期不能晚于结束日期&quot;);</span>
+        }
+<span class="fc" id="L225">        return operationLogDao.search(keyword, username, from, to,</span>
+<span class="fc" id="L226">                Math.max(1, Math.min(limit, 1000)));</span>
+    }
+
+    @Override
+    public void backupDatabase(Path target, long adminId) {
+<span class="fc" id="L231">        Path temp = null;</span>
+        try {
+<span class="fc" id="L233">            requireAdmin(adminId);</span>
+<span class="fc" id="L234">            Path targetFile = target.toAbsolutePath().normalize();</span>
+<span class="fc" id="L235">            Path dbFile = databaseManager.getDbPath().toAbsolutePath().normalize();</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">            if (targetFile.equals(dbFile)) {</span>
+<span class="fc" id="L237">                throw new ValidationException(&quot;备份文件不能是当前数据库文件&quot;);</span>
+            }
+<span class="fc" id="L239">            Path parent = targetFile.getParent();</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">            if (parent != null) {</span>
+<span class="fc" id="L241">                Files.createDirectories(parent);</span>
+            }
+<span class="fc" id="L243">            temp = targetFile.resolveSibling(targetFile.getFileName() + &quot;.&quot;</span>
+<span class="fc" id="L244">                    + UUID.randomUUID() + &quot;.tmp&quot;);</span>
+<span class="fc" id="L245">            Files.deleteIfExists(temp);</span>
+<span class="fc" id="L246">            databaseManager.vacuumInto(temp);</span>
+<span class="fc" id="L247">            Files.move(temp, targetFile, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L248">            temp = null;</span>
+<span class="fc" id="L249">            audit(adminId, &quot;ADMIN_DB_BACKUP&quot;, &quot;DATABASE&quot;, null,</span>
+                    &quot;备份到：&quot; + targetFile, true);
+<span class="nc" id="L251">        } catch (IOException e) {</span>
+<span class="nc" id="L252">            audit(adminId, &quot;ADMIN_DB_BACKUP&quot;, &quot;DATABASE&quot;, null,</span>
+<span class="nc" id="L253">                    &quot;备份失败：&quot; + e.getMessage(), false);</span>
+<span class="nc" id="L254">            throw new AppException(&quot;备份数据库失败：&quot; + e.getMessage(), e);</span>
+<span class="fc" id="L255">        } catch (AppException e) {</span>
+<span class="fc" id="L256">            audit(adminId, &quot;ADMIN_DB_BACKUP&quot;, &quot;DATABASE&quot;, null,</span>
+<span class="fc" id="L257">                    &quot;备份失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L258">            throw e;</span>
+        } finally {
+<span class="fc" id="L260">            deleteQuietly(temp);</span>
+        }
+<span class="fc" id="L262">    }</span>
+
+    @Override
+    public void restoreDatabase(Path source, long adminId) {
+<span class="fc" id="L266">        Path temp = null;</span>
+<span class="fc" id="L267">        Path safety = null;</span>
+<span class="fc" id="L268">        boolean keepSafety = false;</span>
+        try {
+<span class="fc" id="L270">            requireAdmin(adminId);</span>
+<span class="fc" id="L271">            Path sourceFile = source.toAbsolutePath().normalize();</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">            if (!Files.isRegularFile(sourceFile)) {</span>
+<span class="fc" id="L273">                throw new ValidationException(&quot;备份文件不存在：&quot; + sourceFile);</span>
+            }
+<span class="fc" id="L275">            Path dbFile = databaseManager.getDbPath().toAbsolutePath().normalize();</span>
+<span class="pc bpc" id="L276" title="1 of 2 branches missed.">            if (sourceFile.equals(dbFile)) {</span>
+<span class="nc" id="L277">                throw new ValidationException(&quot;不能从当前数据库文件恢复&quot;);</span>
+            }
+<span class="fc" id="L279">            Path parent = dbFile.getParent();</span>
+<span class="pc bpc" id="L280" title="1 of 2 branches missed.">            if (parent == null) {</span>
+<span class="nc" id="L281">                throw new AppException(&quot;无法确定数据库所在目录：&quot; + dbFile, null);</span>
+            }
+<span class="fc" id="L283">            Files.createDirectories(parent);</span>
+<span class="fc" id="L284">            temp = Files.createTempFile(parent, dbFile.getFileName() + &quot;.restore-&quot;, &quot;.tmp&quot;);</span>
+<span class="fc" id="L285">            Files.copy(sourceFile, temp, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L286">            databaseManager.verifyLegacyDatabaseFile(temp);</span>
+<span class="fc" id="L287">            SchemaInitializer.upgrade(temp);</span>
+<span class="fc" id="L288">            databaseManager.verifyDatabaseFile(temp);</span>
+<span class="fc" id="L289">            deleteSidecars(temp);</span>
+<span class="fc" id="L290">            safety = Files.createTempFile(parent, dbFile.getFileName() + &quot;.restore-old-&quot;, &quot;.tmp&quot;);</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">            if (Files.exists(dbFile)) {</span>
+<span class="fc" id="L292">                databaseManager.checkpoint();</span>
+<span class="fc" id="L293">                Files.copy(dbFile, safety, StandardCopyOption.REPLACE_EXISTING);</span>
+            } else {
+<span class="nc" id="L295">                Files.deleteIfExists(safety);</span>
+<span class="nc" id="L296">                safety = null;</span>
+            }
+<span class="fc" id="L298">            deleteSidecars(dbFile);</span>
+<span class="fc" id="L299">            keepSafety = true;</span>
+            try {
+<span class="fc" id="L301">                Files.move(temp, dbFile, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L302">            } catch (IOException moveError) {</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">                if (safety != null) {</span>
+<span class="nc" id="L304">                    restoreOldDatabase(dbFile, safety, moveError);</span>
+<span class="nc" id="L305">                    safety = null;</span>
+<span class="nc" id="L306">                    keepSafety = false;</span>
+                }
+<span class="nc" id="L308">                throw moveError;</span>
+<span class="fc" id="L309">            }</span>
+<span class="fc" id="L310">            temp = null;</span>
+            try {
+<span class="fc" id="L312">                databaseManager.verifyDatabaseFile(dbFile);</span>
+<span class="nc" id="L313">            } catch (RuntimeException verifyError) {</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">                if (safety != null) {</span>
+<span class="nc" id="L315">                    restoreOldDatabase(dbFile, safety, verifyError);</span>
+<span class="nc" id="L316">                    safety = null;</span>
+<span class="nc" id="L317">                    keepSafety = false;</span>
+                }
+<span class="nc" id="L319">                throw verifyError;</span>
+<span class="fc" id="L320">            }</span>
+<span class="fc" id="L321">            deleteQuietly(safety);</span>
+<span class="fc" id="L322">            safety = null;</span>
+<span class="fc" id="L323">            keepSafety = false;</span>
+<span class="fc" id="L324">            audit(adminId, &quot;ADMIN_DB_RESTORE&quot;, &quot;DATABASE&quot;, null,</span>
+                    &quot;从备份恢复：&quot; + sourceFile, true);
+<span class="nc" id="L326">        } catch (IOException e) {</span>
+<span class="nc" id="L327">            audit(adminId, &quot;ADMIN_DB_RESTORE&quot;, &quot;DATABASE&quot;, null,</span>
+<span class="nc" id="L328">                    &quot;恢复失败：&quot; + e.getMessage(), false);</span>
+<span class="nc" id="L329">            throw new AppException(&quot;恢复数据库失败：&quot; + e.getMessage(), e);</span>
+<span class="fc" id="L330">        } catch (AppException e) {</span>
+<span class="fc" id="L331">            audit(adminId, &quot;ADMIN_DB_RESTORE&quot;, &quot;DATABASE&quot;, null,</span>
+<span class="fc" id="L332">                    &quot;恢复失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L333">            throw e;</span>
+        } finally {
+<span class="fc" id="L335">            deleteQuietly(temp);</span>
+<span class="pc bpc" id="L336" title="1 of 2 branches missed.">            if (!keepSafety) {</span>
+<span class="fc" id="L337">                deleteQuietly(safety);</span>
+            }
+        }
+<span class="fc" id="L340">    }</span>
+
+    private void restoreOldDatabase(Path dbFile, Path safety, Throwable cause) {
+        try {
+<span class="nc" id="L344">            deleteSidecars(dbFile);</span>
+<span class="nc" id="L345">            Files.move(safety, dbFile, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L346">        } catch (IOException e) {</span>
+<span class="nc" id="L347">            throw new AppException(&quot;恢复数据库失败，旧库副本保留在 &quot; + safety</span>
+<span class="nc" id="L348">                    + &quot;，请手动恢复：&quot; + e.getMessage(), cause);</span>
+<span class="nc" id="L349">        }</span>
+<span class="nc" id="L350">    }</span>
+
+    private void deleteSidecars(Path dbFile) throws IOException {
+<span class="fc" id="L353">        deleteSidecar(dbFile, &quot;-wal&quot;);</span>
+<span class="fc" id="L354">        deleteSidecar(dbFile, &quot;-shm&quot;);</span>
+<span class="fc" id="L355">        deleteSidecar(dbFile, &quot;-journal&quot;);</span>
+<span class="fc" id="L356">    }</span>
+
+    private void deleteSidecar(Path dbFile, String suffix) throws IOException {
+<span class="fc" id="L359">        Files.deleteIfExists(dbFile.resolveSibling(dbFile.getFileName() + suffix));</span>
+<span class="fc" id="L360">    }</span>
+
+    private void deleteQuietly(Path file) {
+<span class="fc bfc" id="L363" title="All 2 branches covered.">        if (file == null) {</span>
+<span class="fc" id="L364">            return;</span>
+        }
+        try {
+<span class="fc" id="L367">            Files.deleteIfExists(file);</span>
+<span class="nc" id="L368">        } catch (IOException e) {</span>
+<span class="nc" id="L369">            LogUtil.error(&quot;删除临时数据库文件失败：&quot; + file, e);</span>
+<span class="fc" id="L370">        }</span>
+<span class="fc" id="L371">    }</span>
+
+    private void requireAdmin(long adminId) {
+<span class="fc" id="L374">        User admin = userDao.findById(adminId)</span>
+<span class="fc" id="L375">                .orElseThrow(() -&gt; new BusinessException(&quot;操作账号不存在&quot;));</span>
+<span class="fc bfc" id="L376" title="All 2 branches covered.">        if (!admin.isAdmin()) {</span>
+<span class="fc" id="L377">            throw new BusinessException(&quot;无管理员权限&quot;);</span>
+        }
+<span class="fc" id="L379">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

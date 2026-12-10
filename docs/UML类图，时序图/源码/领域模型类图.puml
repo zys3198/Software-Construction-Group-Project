@@ -1,0 +1,166 @@
+@startuml
+!pragma layout smetana
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam backgroundColor #1E1E1E
+skinparam classBackgroundColor #2B2B2B
+skinparam classBorderColor #666666
+skinparam classFontColor #F0F0F0
+skinparam classAttributeFontColor #DCDCDC
+skinparam enumBackgroundColor #263238
+skinparam enumBorderColor #607D8B
+skinparam enumFontColor #ECEFF1
+skinparam arrowColor #BBBBBB
+skinparam arrowFontColor #DDDDDD
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+package "model.entity" {
+  class User {
+    - id : long
+    - username : String
+    - passwordHash : String
+    - salt : String
+    - role : Role
+    - creditScore : int
+    - status : UserStatus
+    - createdAt : LocalDateTime
+    - updatedAt : LocalDateTime
+    + isAdmin() : boolean
+  }
+
+  class Category {
+    - id : long
+    - name : String
+    - description : String
+    - co2Factor : double
+    - status : CategoryStatus
+    - createdAt : LocalDateTime
+  }
+
+  class Item {
+    - id : long
+    - ownerId : long
+    - categoryId : long
+    - title : String
+    - description : String
+    - price : double
+    - tradeMode : TradeMode
+    - status : ItemStatus
+    - tags : String
+    - imagePath : String
+    - offShelfReason : String
+    - createdAt : LocalDateTime
+    - updatedAt : LocalDateTime
+  }
+
+  class Favorite {
+    - userId : long
+    - itemId : long
+    - createdAt : LocalDateTime
+  }
+
+  class FlowRecord {
+    - id : long
+    - itemId : long
+    - buyerId : long
+    - sellerId : long
+    - status : FlowStatus
+    - message : String
+    - cancelReason : String
+    - tradeType : TradeType
+    - createdAt : LocalDateTime
+    - updatedAt : LocalDateTime
+    - completedAt : LocalDateTime
+  }
+
+  class Review {
+    - id : long
+    - flowId : long
+    - reviewerId : long
+    - revieweeId : long
+    - rating : int
+    - comment : String
+    - createdAt : LocalDateTime
+  }
+
+  class OperationLog {
+    - id : long
+    - userId : Long
+    - action : String
+    - targetType : String
+    - targetId : Long
+    - detail : String
+    - result : String
+    - createdAt : LocalDateTime
+  }
+}
+
+package "model.enums" {
+  enum Role {
+    USER
+    ADMIN
+  }
+  enum UserStatus {
+    ACTIVE
+    DISABLED
+  }
+  enum CategoryStatus {
+    ACTIVE
+    DISABLED
+  }
+  enum ItemStatus {
+    ON_SALE
+    LOCKED
+    COMPLETED
+    OFF_SHELF
+    VIOLATED
+  }
+  enum TradeMode {
+    SELL
+    EXCHANGE
+    BOTH
+  }
+  enum FlowStatus {
+    PENDING
+    NEGOTIATING
+    COMPLETED
+    CANCELLED
+  }
+  enum TradeType {
+    SELL
+    EXCHANGE
+  }
+}
+
+User "1" -- "*" Item : 发布
+Category "1" -- "*" Item : 分类
+User "1" -- "*" Favorite : 收藏
+Item "1" -- "*" Favorite : 被收藏
+User "1" -- "*" FlowRecord : 作为买方
+User "1" -- "*" FlowRecord : 作为卖方
+Item "1" -- "*" FlowRecord : 对应流转
+FlowRecord "1" -- "0..2" Review : 双方互评
+User "1" -- "*" Review : 评价人
+User "1" -- "*" Review : 被评价人
+User "0..1" -- "*" OperationLog : 操作人
+
+Item ..> ItemStatus
+Item ..> TradeMode
+User ..> Role
+User ..> UserStatus
+Category ..> CategoryStatus
+FlowRecord ..> FlowStatus
+FlowRecord ..> TradeType
+
+note bottom of Item
+  实体同时包含联表展示字段 ownerName、ownerCredit、
+  categoryName、itemTitle、buyerName、sellerName、reviewerName、
+  username，由 DAO 查询填充，不属于持久化领域字段，图中不展开。
+end note
+@enduml

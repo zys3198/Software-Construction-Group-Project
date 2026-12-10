@@ -1,0 +1,157 @@
+@startuml
+!pragma layout smetana
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam backgroundColor #1E1E1E
+skinparam rectangleBackgroundColor #242424
+skinparam rectangleBorderColor #666666
+skinparam rectangleFontColor #F0F0F0
+skinparam classBackgroundColor #2B2B2B
+skinparam classBorderColor #666666
+skinparam classFontColor #F0F0F0
+skinparam classAttributeFontColor #DCDCDC
+skinparam interfaceBackgroundColor #263238
+skinparam interfaceBorderColor #607D8B
+skinparam interfaceFontColor #ECEFF1
+skinparam arrowColor #BBBBBB
+skinparam arrowFontColor #DDDDDD
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+rectangle "单例 Singleton" {
+  class ConfigManager {
+    - static INSTANCE : ConfigManager
+    + getInstance() : ConfigManager
+    + getInt/getDouble(key, default)
+  }
+  class DatabaseManager {
+    - static INSTANCE : DatabaseManager
+    + getInstance() : DatabaseManager
+    + withConnection(work)
+    + runInTransaction(work)
+  }
+  class DataChangeBus {
+    - static INSTANCE : DataChangeBus
+    - listeners : List<Consumer<Topic>>
+    + getInstance() : DataChangeBus
+    + publish(topic : Topic)
+    + subscribe(listener) : AutoCloseable
+  }
+  class AppContext {
+    - static instance : AppContext
+    + create() : AppContext
+    + get() : AppContext
+    + currentUserId() : long
+  }
+}
+
+rectangle "工厂 Factory" {
+  class DaoFactory {
+    + userDao() : UserDao
+    + itemDao() : ItemDao
+    + flowRecordDao() : FlowRecordDao
+    + operationLogDao() : OperationLogDao
+    + ... 其余 DAO
+  }
+  interface UserDao
+  interface ItemDao
+  interface FlowRecordDao
+  interface OperationLogDao
+  class JdbcUserDao
+  class JdbcItemDao
+  class JdbcFlowRecordDao
+  class JdbcOperationLogDao
+}
+
+rectangle "策略 Strategy" {
+  interface CreditStrategy {
+    + adjust(currentCredit : int, recentAverageRating : double) : int
+  }
+  class DefaultCreditStrategy {
+    - min / max : int
+    - thresholds / deltas
+    + adjust(currentCredit, recentAverageRating) : int
+  }
+  class ReviewServiceImpl {
+    - creditStrategy : CreditStrategy
+    + submit(flowId, reviewerId, rating, comment)
+  }
+}
+
+rectangle "模板方法 Template Method" {
+  abstract class BaseDao {
+    # db : DatabaseManager
+    # queryList(sql, mapper, params) : List<T>
+    # queryOne(sql, mapper, params) : T
+    # update(sql, params) : int
+    # insert(sql, params) : long
+  }
+  class JdbcUserDao
+  class JdbcItemDao
+  class JdbcFlowRecordDao
+  abstract class AbstractService {
+    # operationLogDao : OperationLogDao
+    # audit(userId, action, targetType, targetId, detail, success)
+  }
+  class AuthServiceImpl
+  class ItemServiceImpl
+  class FlowServiceImpl
+}
+
+rectangle "观察者 Observer" {
+  class ItemListPanel
+  class MyItemPanel
+  class FavoritePanel
+  class FlowPanel
+  class RecommendPanel
+  class StatsPanel
+  class LogPanel
+}
+
+DaoFactory ..> JdbcUserDao : 创建
+DaoFactory ..> JdbcItemDao : 创建
+DaoFactory ..> JdbcFlowRecordDao : 创建
+DaoFactory ..> JdbcOperationLogDao : 创建
+UserDao <|.. JdbcUserDao
+ItemDao <|.. JdbcItemDao
+FlowRecordDao <|.. JdbcFlowRecordDao
+OperationLogDao <|.. JdbcOperationLogDao
+
+CreditStrategy <|.. DefaultCreditStrategy
+ReviewServiceImpl --> CreditStrategy : 使用
+
+BaseDao <|-- JdbcUserDao
+BaseDao <|-- JdbcItemDao
+BaseDao <|-- JdbcFlowRecordDao
+AbstractService <|-- AuthServiceImpl
+AbstractService <|-- ItemServiceImpl
+AbstractService <|-- FlowServiceImpl
+
+DataChangeBus ..> ItemListPanel : 通知刷新
+DataChangeBus ..> MyItemPanel : 通知刷新
+DataChangeBus ..> FavoritePanel : 通知刷新
+DataChangeBus ..> FlowPanel : 通知刷新
+DataChangeBus ..> RecommendPanel : 通知刷新
+DataChangeBus ..> StatsPanel : 通知刷新
+DataChangeBus ..> LogPanel : 通知刷新
+
+AppContext --> DaoFactory : 装配
+AppContext --> DataChangeBus : 发布登录/数据事件
+AppContext --> ConfigManager
+AppContext --> DatabaseManager
+
+note bottom of DataChangeBus
+  Topic 枚举：USER、ITEM、FLOW、REVIEW、CATEGORY、LOG。
+  界面通过 subscribe(Consumer<Topic>) 注册，业务服务 publish 后统一刷新。
+end note
+
+note bottom of AppContext
+  门面：界面只依赖 AppContext 暴露的 Service 接口，
+  由构造器集中完成 DAO、Service、策略与事务模板的装配。
+end note
+@enduml

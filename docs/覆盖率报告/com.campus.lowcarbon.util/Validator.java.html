@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Validator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.util</a> &gt; <span class="el_source">Validator.java</span></div><h1>Validator.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.util;
+
+import com.campus.lowcarbon.exception.ValidationException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * 统一的输入校验。业务层与界面层共用，业务层始终做最后一道校验。
+ */
+public final class Validator {
+
+<span class="fc" id="L16">    private static final Pattern USERNAME = Pattern.compile(&quot;^[A-Za-z0-9_]{3,20}$&quot;);</span>
+<span class="fc" id="L17">    private static final Pattern HAS_LETTER = Pattern.compile(&quot;.*[A-Za-z].*&quot;);</span>
+<span class="fc" id="L18">    private static final Pattern HAS_DIGIT = Pattern.compile(&quot;.*[0-9].*&quot;);</span>
+<span class="fc" id="L19">    private static final Pattern TAG_SEPARATOR = Pattern.compile(&quot;[,，、;；\\s]+&quot;);</span>
+
+    private Validator() {
+    }
+
+    public static void validateUsername(String username) {
+<span class="fc bfc" id="L25" title="All 4 branches covered.">        if (username == null || !USERNAME.matcher(username).matches()) {</span>
+<span class="fc" id="L26">            throw new ValidationException(&quot;用户名必须为 3—20 位字母、数字或下划线&quot;);</span>
+        }
+<span class="fc" id="L28">    }</span>
+
+    public static void validatePassword(String password) {
+<span class="fc bfc" id="L31" title="All 4 branches covered.">        if (password == null || password.length() &lt; 6) {</span>
+<span class="fc" id="L32">            throw new ValidationException(&quot;密码不能少于 6 位&quot;);</span>
+        }
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (password.length() &gt; 50) {</span>
+<span class="fc" id="L35">            throw new ValidationException(&quot;密码不能超过 50 位&quot;);</span>
+        }
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (!HAS_LETTER.matcher(password).matches() || !HAS_DIGIT.matcher(password).matches()) {</span>
+<span class="fc" id="L38">            throw new ValidationException(&quot;密码必须同时包含字母和数字&quot;);</span>
+        }
+<span class="fc" id="L40">    }</span>
+
+    public static void validateTitle(String title) {
+<span class="fc bfc" id="L43" title="All 4 branches covered.">        if (title == null || title.isBlank()) {</span>
+<span class="fc" id="L44">            throw new ValidationException(&quot;物品名称不能为空&quot;);</span>
+        }
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (title.length() &gt; 50) {</span>
+<span class="fc" id="L47">            throw new ValidationException(&quot;物品名称不能超过 50 个字&quot;);</span>
+        }
+<span class="fc" id="L49">    }</span>
+
+    public static void validateDescription(String description) {
+<span class="fc bfc" id="L52" title="All 4 branches covered.">        if (description != null &amp;&amp; description.length() &gt; 500) {</span>
+<span class="fc" id="L53">            throw new ValidationException(&quot;物品描述不能超过 500 个字&quot;);</span>
+        }
+<span class="fc" id="L55">    }</span>
+
+    public static List&lt;String&gt; splitTags(String tags) {
+<span class="fc bfc" id="L58" title="All 4 branches covered.">        if (tags == null || tags.isBlank()) {</span>
+<span class="fc" id="L59">            return List.of();</span>
+        }
+<span class="fc" id="L61">        Set&lt;String&gt; result = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        for (String part : TAG_SEPARATOR.split(tags.trim())) {</span>
+<span class="fc" id="L63">            String tag = part.trim();</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">            if (!tag.isEmpty()) {</span>
+<span class="fc" id="L65">                result.add(tag);</span>
+            }
+        }
+<span class="fc" id="L68">        return List.copyOf(result);</span>
+    }
+
+    public static String normalizeTags(String tags) {
+<span class="fc" id="L72">        List&lt;String&gt; parts = splitTags(tags);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (parts.isEmpty()) {</span>
+<span class="fc" id="L74">            return null;</span>
+        }
+<span class="fc" id="L76">        List&lt;String&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (String tag : parts) {</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (tag.length() &gt; 20) {</span>
+<span class="fc" id="L79">                throw new ValidationException(&quot;单个标签不能超过 20 个字&quot;);</span>
+            }
+<span class="fc" id="L81">            result.add(tag);</span>
+<span class="fc" id="L82">        }</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (result.size() &gt; 5) {</span>
+<span class="fc" id="L84">            throw new ValidationException(&quot;标签最多 5 个&quot;);</span>
+        }
+<span class="fc" id="L86">        return String.join(&quot;,&quot;, result);</span>
+    }
+
+    public static double parsePrice(String text) {
+<span class="pc bpc" id="L90" title="1 of 4 branches missed.">        if (text == null || text.isBlank()) {</span>
+<span class="fc" id="L91">            return 0;</span>
+        }
+        try {
+<span class="fc" id="L94">            double price = Double.parseDouble(text.trim());</span>
+<span class="fc" id="L95">            validatePrice(price);</span>
+<span class="fc" id="L96">            return price;</span>
+<span class="fc" id="L97">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L98">            throw new ValidationException(&quot;价格必须是数字&quot;);</span>
+        }
+    }
+
+    public static void validatePrice(double price) {
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (price &lt; 0) {</span>
+<span class="fc" id="L104">            throw new ValidationException(&quot;价格不能为负数&quot;);</span>
+        }
+<span class="fc bfc" id="L106" title="All 4 branches covered.">        if (Double.isNaN(price) || Double.isInfinite(price)) {</span>
+<span class="fc" id="L107">            throw new ValidationException(&quot;价格必须是有效数字&quot;);</span>
+        }
+<span class="fc" id="L109">    }</span>
+
+    public static void validateMessage(String message) {
+<span class="fc bfc" id="L112" title="All 4 branches covered.">        if (message != null &amp;&amp; message.length() &gt; 300) {</span>
+<span class="fc" id="L113">            throw new ValidationException(&quot;意向留言不能超过 300 个字&quot;);</span>
+        }
+<span class="fc" id="L115">    }</span>
+
+    public static void validateRating(int rating) {
+<span class="fc bfc" id="L118" title="All 4 branches covered.">        if (rating &lt; 1 || rating &gt; 5) {</span>
+<span class="fc" id="L119">            throw new ValidationException(&quot;评分必须在 1—5 之间&quot;);</span>
+        }
+<span class="fc" id="L121">    }</span>
+
+    public static void validateComment(String comment) {
+<span class="fc bfc" id="L124" title="All 4 branches covered.">        if (comment != null &amp;&amp; comment.length() &gt; 200) {</span>
+<span class="fc" id="L125">            throw new ValidationException(&quot;评价内容不能超过 200 个字&quot;);</span>
+        }
+<span class="fc" id="L127">    }</span>
+
+    public static void validateCategoryName(String name) {
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">        if (name == null || name.isBlank()) {</span>
+<span class="fc" id="L131">            throw new ValidationException(&quot;类别名称不能为空&quot;);</span>
+        }
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (name.length() &gt; 30) {</span>
+<span class="fc" id="L134">            throw new ValidationException(&quot;类别名称不能超过 30 个字&quot;);</span>
+        }
+<span class="fc" id="L136">    }</span>
+
+    public static void validateCo2Factor(double factor) {
+<span class="pc bpc" id="L139" title="1 of 6 branches missed.">        if (factor &lt; 0 || Double.isNaN(factor) || Double.isInfinite(factor)) {</span>
+<span class="fc" id="L140">            throw new ValidationException(&quot;低碳系数必须是非负数字&quot;);</span>
+        }
+<span class="fc" id="L142">    }</span>
+
+    public static Double parseOptionalMoney(String text) {
+<span class="fc bfc" id="L145" title="All 4 branches covered.">        if (text == null || text.isBlank()) {</span>
+<span class="fc" id="L146">            return null;</span>
+        }
+        try {
+<span class="fc" id="L149">            double value = Double.parseDouble(text.trim());</span>
+<span class="fc bfc" id="L150" title="All 6 branches covered.">            if (value &lt; 0 || Double.isNaN(value) || Double.isInfinite(value)) {</span>
+<span class="fc" id="L151">                throw new ValidationException(&quot;价格区间必须是非负数字&quot;);</span>
+            }
+<span class="fc" id="L153">            return value;</span>
+<span class="fc" id="L154">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L155">            throw new ValidationException(&quot;价格区间必须是数字&quot;);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

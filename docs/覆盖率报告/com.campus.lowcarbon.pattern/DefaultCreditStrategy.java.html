@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DefaultCreditStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.pattern</a> &gt; <span class="el_source">DefaultCreditStrategy.java</span></div><h1>DefaultCreditStrategy.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.pattern;
+
+import com.campus.lowcarbon.config.ConfigManager;
+
+/**
+ * 默认信用规则：初始 100 分，按最近评价平均分调整。
+ * 阈值与增减分配置在 credit.threshold.*、credit.delta.*，最终截断到信用分上下限。
+ */
+public final class DefaultCreditStrategy implements CreditStrategy {
+
+    private final Rule rule;
+
+    public DefaultCreditStrategy() {
+<span class="fc" id="L14">        this(fromConfig(ConfigManager.getInstance()));</span>
+<span class="fc" id="L15">    }</span>
+
+<span class="fc" id="L17">    DefaultCreditStrategy(Rule rule) {</span>
+<span class="fc" id="L18">        this.rule = new Rule(</span>
+<span class="fc" id="L19">                Math.max(0, Math.min(100, rule.min())),</span>
+<span class="fc" id="L20">                Math.max(0, Math.min(100, rule.max())),</span>
+<span class="fc" id="L21">                rule.excellentThreshold(),</span>
+<span class="fc" id="L22">                rule.goodThreshold(),</span>
+<span class="fc" id="L23">                rule.fairThreshold(),</span>
+<span class="fc" id="L24">                rule.poorThreshold(),</span>
+<span class="fc" id="L25">                rule.excellentDelta(),</span>
+<span class="fc" id="L26">                rule.goodDelta(),</span>
+<span class="fc" id="L27">                rule.fairDelta(),</span>
+<span class="fc" id="L28">                rule.poorDelta(),</span>
+<span class="fc" id="L29">                rule.badDelta());</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (this.rule.min() &gt; this.rule.max()) {</span>
+<span class="fc" id="L31">            throw new IllegalStateException(&quot;信用分下限不能大于上限&quot;);</span>
+        }
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (this.rule.excellentThreshold() &lt;= this.rule.goodThreshold()</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">                || this.rule.goodThreshold() &lt;= this.rule.fairThreshold()</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">                || this.rule.fairThreshold() &lt;= this.rule.poorThreshold()) {</span>
+<span class="fc" id="L36">            throw new IllegalStateException(</span>
+                    &quot;信用阈值配置必须严格递减：excellent &gt; good &gt; fair &gt; poor&quot;);
+        }
+<span class="fc" id="L39">    }</span>
+
+    private static Rule fromConfig(ConfigManager config) {
+<span class="fc" id="L42">        return new Rule(</span>
+<span class="fc" id="L43">                config.getInt(&quot;credit.min&quot;, 0),</span>
+<span class="fc" id="L44">                config.getInt(&quot;credit.max&quot;, 100),</span>
+<span class="fc" id="L45">                config.getDouble(&quot;credit.threshold.excellent&quot;, 4.5),</span>
+<span class="fc" id="L46">                config.getDouble(&quot;credit.threshold.good&quot;, 4.0),</span>
+<span class="fc" id="L47">                config.getDouble(&quot;credit.threshold.fair&quot;, 3.0),</span>
+<span class="fc" id="L48">                config.getDouble(&quot;credit.threshold.poor&quot;, 2.0),</span>
+<span class="fc" id="L49">                config.getInt(&quot;credit.delta.excellent&quot;, 5),</span>
+<span class="fc" id="L50">                config.getInt(&quot;credit.delta.good&quot;, 2),</span>
+<span class="fc" id="L51">                config.getInt(&quot;credit.delta.fair&quot;, 0),</span>
+<span class="fc" id="L52">                config.getInt(&quot;credit.delta.poor&quot;, -3),</span>
+<span class="fc" id="L53">                config.getInt(&quot;credit.delta.bad&quot;, -5));</span>
+    }
+
+    @Override
+    public int adjust(int currentCredit, double recentAverageRating) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (recentAverageRating &lt;= 0) {</span>
+<span class="fc" id="L59">            return currentCredit;</span>
+        }
+<span class="fc" id="L61">        return Math.max(rule.min(), Math.min(rule.max(),</span>
+<span class="fc" id="L62">                currentCredit + rule.delta(recentAverageRating)));</span>
+    }
+
+<span class="fc" id="L65">    record Rule(int min, int max,</span>
+                double excellentThreshold, double goodThreshold,
+                double fairThreshold, double poorThreshold,
+                int excellentDelta, int goodDelta, int fairDelta,
+                int poorDelta, int badDelta) {
+
+        int delta(double rating) {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (rating &gt;= excellentThreshold) {</span>
+<span class="fc" id="L73">                return excellentDelta;</span>
+            }
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            if (rating &gt;= goodThreshold) {</span>
+<span class="fc" id="L76">                return goodDelta;</span>
+            }
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (rating &gt;= fairThreshold) {</span>
+<span class="fc" id="L79">                return fairDelta;</span>
+            }
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (rating &gt;= poorThreshold) {</span>
+<span class="fc" id="L82">                return poorDelta;</span>
+            }
+<span class="fc" id="L84">            return badDelta;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

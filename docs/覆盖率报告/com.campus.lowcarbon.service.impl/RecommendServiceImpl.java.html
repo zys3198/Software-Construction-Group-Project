@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecommendServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">RecommendServiceImpl.java</span></div><h1>RecommendServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.dao.FavoriteDao;
+import com.campus.lowcarbon.dao.FlowRecordDao;
+import com.campus.lowcarbon.dao.ItemDao;
+import com.campus.lowcarbon.dao.ItemViewDao;
+import com.campus.lowcarbon.exception.ValidationException;
+import com.campus.lowcarbon.model.entity.FlowRecord;
+import com.campus.lowcarbon.model.entity.Item;
+import com.campus.lowcarbon.model.entity.ItemSearchCriteria;
+import com.campus.lowcarbon.model.entity.Recommendation;
+import com.campus.lowcarbon.model.enums.FlowStatus;
+import com.campus.lowcarbon.service.RecommendService;
+import com.campus.lowcarbon.util.Validator;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+public class RecommendServiceImpl implements RecommendService {
+
+    private static final int FAVORITE_WEIGHT = 1;
+    private static final int COMPLETED_WEIGHT = 2;
+    private static final int VIEW_WEIGHT = 1;
+    private static final int MAX_VIEW_WEIGHT = 3;
+    private static final int CATEGORY_FACTOR = 3;
+    private static final int TAG_FACTOR = 2;
+    private static final int MIN_LIMIT = 1;
+    private static final int MAX_LIMIT = 50;
+
+    private final FavoriteDao favoriteDao;
+    private final FlowRecordDao flowRecordDao;
+    private final ItemViewDao itemViewDao;
+    private final ItemDao itemDao;
+
+    public RecommendServiceImpl(FavoriteDao favoriteDao, FlowRecordDao flowRecordDao,
+<span class="fc" id="L45">                                ItemViewDao itemViewDao, ItemDao itemDao) {</span>
+<span class="fc" id="L46">        this.favoriteDao = favoriteDao;</span>
+<span class="fc" id="L47">        this.flowRecordDao = flowRecordDao;</span>
+<span class="fc" id="L48">        this.itemViewDao = itemViewDao;</span>
+<span class="fc" id="L49">        this.itemDao = itemDao;</span>
+<span class="fc" id="L50">    }</span>
+
+    @Override
+    public List&lt;Recommendation&gt; recommend(long userId, int limit) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (userId &lt;= 0) {</span>
+<span class="fc" id="L55">            throw new ValidationException(&quot;用户不存在&quot;);</span>
+        }
+<span class="fc" id="L57">        int size = Math.max(MIN_LIMIT, Math.min(limit, MAX_LIMIT));</span>
+<span class="fc" id="L58">        Profile profile = collectProfile(userId);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (profile.history().isEmpty()) {</span>
+<span class="fc" id="L60">            return List.of();</span>
+        }
+<span class="fc" id="L62">        List&lt;ScoredItem&gt; scored = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        for (Item candidate : itemDao.search(new ItemSearchCriteria())) {</span>
+<span class="fc bfc" id="L64" title="All 4 branches covered.">            if (candidate.getOwnerId() == userId || profile.history().contains(candidate.getId())) {</span>
+<span class="fc" id="L65">                continue;</span>
+            }
+<span class="fc" id="L67">            long score = profile.categoryWeights().getOrDefault(candidate.getCategoryId(), 0)</span>
+                    * (long) CATEGORY_FACTOR;
+<span class="fc" id="L69">            List&lt;MatchedTag&gt; matchedTags = matchedTags(candidate, profile.tagWeights());</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            for (MatchedTag tag : matchedTags) {</span>
+<span class="fc" id="L71">                score += tag.weight() * (long) TAG_FACTOR;</span>
+<span class="fc" id="L72">            }</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            if (score &gt; 0) {</span>
+<span class="fc" id="L74">                scored.add(new ScoredItem(candidate, score, explain(candidate, profile, matchedTags)));</span>
+            }
+<span class="fc" id="L76">        }</span>
+<span class="fc" id="L77">        scored.sort(this::compare);</span>
+<span class="fc" id="L78">        return scored.stream().limit(size)</span>
+<span class="fc" id="L79">                .map(item -&gt; new Recommendation(item.item(), item.score(), item.reason()))</span>
+<span class="fc" id="L80">                .toList();</span>
+    }
+
+    private Profile collectProfile(long userId) {
+<span class="fc" id="L84">        Map&lt;Source, Map&lt;Long, Integer&gt;&gt; weightsBySource = new EnumMap&lt;&gt;(Source.class);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        for (Source source : Source.values()) {</span>
+<span class="fc" id="L86">            weightsBySource.put(source, new HashMap&lt;&gt;());</span>
+        }
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        for (Long itemId : favoriteDao.listItemIdsByUser(userId)) {</span>
+<span class="fc" id="L89">            addWeight(weightsBySource.get(Source.FAVORITE), itemId, FAVORITE_WEIGHT);</span>
+<span class="fc" id="L90">        }</span>
+<span class="fc" id="L91">        addCompleted(weightsBySource.get(Source.COMPLETED), flowRecordDao.listByBuyer(userId));</span>
+<span class="fc" id="L92">        addCompleted(weightsBySource.get(Source.COMPLETED), flowRecordDao.listBySeller(userId));</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (ItemViewDao.ViewedItem view : itemViewDao.listByUser(userId)) {</span>
+<span class="fc" id="L94">            addWeight(weightsBySource.get(Source.VIEW), view.itemId(),</span>
+<span class="fc" id="L95">                    Math.min(view.viewCount(), MAX_VIEW_WEIGHT) * VIEW_WEIGHT);</span>
+<span class="fc" id="L96">        }</span>
+
+<span class="fc" id="L98">        Set&lt;Long&gt; history = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L99">        Map&lt;Long, Integer&gt; categoryWeights = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L100">        Map&lt;String, Integer&gt; tagWeights = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L101">        Map&lt;Long, Map&lt;Source, Integer&gt;&gt; categorySources = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        for (Source source : Source.values()) {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            for (Map.Entry&lt;Long, Integer&gt; entry : weightsBySource.get(source).entrySet()) {</span>
+<span class="fc" id="L104">                Item historyItem = itemDao.findById(entry.getKey()).orElse(null);</span>
+                // WHY: 卖方成交物品的所有者就是卖方，按 owner 过滤会丢掉卖方成交信号。
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">                if (historyItem == null</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">                        || (source != Source.COMPLETED &amp;&amp; historyItem.getOwnerId() == userId)) {</span>
+<span class="nc" id="L108">                    continue;</span>
+                }
+<span class="fc" id="L110">                history.add(historyItem.getId());</span>
+<span class="fc" id="L111">                int weight = entry.getValue();</span>
+<span class="fc" id="L112">                categoryWeights.merge(historyItem.getCategoryId(), weight, Integer::sum);</span>
+<span class="fc" id="L113">                categorySources.computeIfAbsent(historyItem.getCategoryId(),</span>
+<span class="fc" id="L114">                                key -&gt; new EnumMap&lt;&gt;(Source.class))</span>
+<span class="fc" id="L115">                        .merge(source, weight, Integer::sum);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">                for (String tag : splitTags(historyItem.getTags())) {</span>
+<span class="fc" id="L117">                    tagWeights.merge(tag, weight, Integer::sum);</span>
+<span class="fc" id="L118">                }</span>
+<span class="fc" id="L119">            }</span>
+        }
+<span class="fc" id="L121">        return new Profile(history, categoryWeights, tagWeights, categorySources);</span>
+    }
+
+    private void addWeight(Map&lt;Long, Integer&gt; weights, Long itemId, int weight) {
+<span class="pc bpc" id="L125" title="2 of 4 branches missed.">        if (itemId == null || itemId &lt;= 0) {</span>
+<span class="nc" id="L126">            return;</span>
+        }
+<span class="fc" id="L128">        weights.merge(itemId, weight, Integer::sum);</span>
+<span class="fc" id="L129">    }</span>
+
+    private void addCompleted(Map&lt;Long, Integer&gt; weights, List&lt;FlowRecord&gt; records) {
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        for (FlowRecord record : records) {</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">            if (record.getStatus() == FlowStatus.COMPLETED) {</span>
+<span class="fc" id="L134">                addWeight(weights, record.getItemId(), COMPLETED_WEIGHT);</span>
+            }
+<span class="fc" id="L136">        }</span>
+<span class="fc" id="L137">    }</span>
+
+    private List&lt;MatchedTag&gt; matchedTags(Item candidate, Map&lt;String, Integer&gt; tagWeights) {
+<span class="fc" id="L140">        List&lt;MatchedTag&gt; matched = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (String tag : splitTags(candidate.getTags())) {</span>
+<span class="fc" id="L142">            int weight = tagWeights.getOrDefault(tag, 0);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            if (weight &gt; 0) {</span>
+<span class="fc" id="L144">                matched.add(new MatchedTag(tag, weight));</span>
+            }
+<span class="fc" id="L146">        }</span>
+<span class="fc" id="L147">        matched.sort(Comparator.comparingInt(MatchedTag::weight).reversed()</span>
+<span class="fc" id="L148">                .thenComparing(MatchedTag::tag));</span>
+<span class="fc" id="L149">        return matched;</span>
+    }
+
+    private String explain(Item candidate, Profile profile, List&lt;MatchedTag&gt; matchedTags) {
+<span class="fc" id="L153">        List&lt;String&gt; parts = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L154">        int categoryWeight = profile.categoryWeights().getOrDefault(candidate.getCategoryId(), 0);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (categoryWeight &gt; 0) {</span>
+<span class="fc" id="L156">            Source source = strongestSource(profile.categorySources().get(candidate.getCategoryId()));</span>
+<span class="fc bfc" id="L157" title="All 3 branches covered.">            String action = switch (source) {</span>
+<span class="fc" id="L158">                case VIEW -&gt; &quot;浏览过&quot;;</span>
+<span class="fc" id="L159">                case FAVORITE -&gt; &quot;收藏过&quot;;</span>
+<span class="fc" id="L160">                case COMPLETED -&gt; &quot;成交过&quot;;</span>
+            };
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">            String categoryName = candidate.getCategoryName() == null</span>
+<span class="pc" id="L163">                    ? &quot;同类物品&quot; : &quot;「&quot; + candidate.getCategoryName() + &quot;」&quot;;</span>
+<span class="fc" id="L164">            parts.add(&quot;你&quot; + action + &quot;同类物品&quot; + categoryName);</span>
+        }
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (!matchedTags.isEmpty()) {</span>
+<span class="fc" id="L167">            parts.add(&quot;标签匹配：&quot; + matchedTags.stream().limit(2)</span>
+<span class="fc" id="L168">                    .map(MatchedTag::tag).collect(Collectors.joining(&quot;、&quot;)));</span>
+        }
+<span class="fc" id="L170">        return String.join(&quot;；&quot;, parts);</span>
+    }
+
+    private Source strongestSource(Map&lt;Source, Integer&gt; weights) {
+<span class="pc bpc" id="L174" title="2 of 4 branches missed.">        if (weights == null || weights.isEmpty()) {</span>
+<span class="nc" id="L175">            return Source.VIEW;</span>
+        }
+<span class="fc" id="L177">        return weights.entrySet().stream()</span>
+<span class="fc" id="L178">                .max(Map.Entry.comparingByValue())</span>
+<span class="fc" id="L179">                .map(Map.Entry::getKey)</span>
+<span class="fc" id="L180">                .orElse(Source.VIEW);</span>
+    }
+
+    private int compare(ScoredItem left, ScoredItem right) {
+<span class="fc" id="L184">        int byScore = Long.compare(right.score(), left.score());</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        if (byScore != 0) {</span>
+<span class="fc" id="L186">            return byScore;</span>
+        }
+<span class="nc" id="L188">        LocalDateTime leftTime = left.item().getCreatedAt();</span>
+<span class="nc" id="L189">        LocalDateTime rightTime = right.item().getCreatedAt();</span>
+<span class="nc bnc" id="L190" title="All 4 branches missed.">        if (leftTime != null &amp;&amp; rightTime != null) {</span>
+<span class="nc" id="L191">            int byTime = rightTime.compareTo(leftTime);</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">            if (byTime != 0) {</span>
+<span class="nc" id="L193">                return byTime;</span>
+            }
+<span class="nc bnc" id="L195" title="All 2 branches missed.">        } else if (leftTime != null) {</span>
+<span class="nc" id="L196">            return -1;</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        } else if (rightTime != null) {</span>
+<span class="nc" id="L198">            return 1;</span>
+        }
+<span class="nc" id="L200">        return Long.compare(right.item().getId(), left.item().getId());</span>
+    }
+
+    static List&lt;String&gt; splitTags(String tags) {
+<span class="fc" id="L204">        return Validator.splitTags(tags).stream()</span>
+<span class="fc" id="L205">                .map(tag -&gt; tag.toLowerCase(Locale.ROOT))</span>
+<span class="fc" id="L206">                .toList();</span>
+    }
+
+<span class="fc" id="L209">    private enum Source {</span>
+<span class="fc" id="L210">        VIEW, FAVORITE, COMPLETED</span>
+    }
+
+<span class="fc" id="L213">    private record Profile(Set&lt;Long&gt; history,</span>
+                           Map&lt;Long, Integer&gt; categoryWeights,
+                           Map&lt;String, Integer&gt; tagWeights,
+                           Map&lt;Long, Map&lt;Source, Integer&gt;&gt; categorySources) {
+    }
+
+<span class="fc" id="L219">    private record MatchedTag(String tag, int weight) {</span>
+    }
+
+<span class="fc" id="L222">    private record ScoredItem(Item item, long score, String reason) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor #1E1E1E
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam participantPadding 14
+skinparam participantBackgroundColor #2B2B2B
+skinparam participantBorderColor #666666
+skinparam participantFontColor #F0F0F0
+skinparam actorBackgroundColor #2B2B2B
+skinparam actorBorderColor #666666
+skinparam actorFontColor #F0F0F0
+skinparam sequenceArrowColor #DDDDDD
+skinparam sequenceArrowFontColor #F0F0F0
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #888888
+skinparam sequenceGroupFontColor #EEEEEE
+skinparam sequenceGroupBodyBackgroundColor #242424
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+actor "管理员" as admin
+participant "AdminItemPanel" as panel
+participant "AdminServiceImpl" as service
+participant "UserDao" as userDao
+participant "ItemDao" as itemDao
+participant "FlowRecordDao" as flowDao
+participant "TransactionTemplate" as tx
+participant "AbstractService" as audit
+participant "DataChangeBus" as bus
+
+note over panel
+  界面经 UiTask 在后台线程调用服务，图中省略线程封装。
+end note
+
+admin -> panel : 选中物品，点击「违规下架」，填写原因
+activate panel
+panel -> service : violateOffShelf(itemId, reason, adminId)
+activate service
+service -> userDao : findById(adminId)
+activate userDao
+userDao --> service : Optional<User>
+deactivate userDao
+alt 操作人不是管理员
+  service --> panel : AuthException("需要管理员权限")
+  panel --> admin : 提示无权限
+else 管理员合法
+  service -> service : 校验原因非空且不超过 200 字
+  service -> tx : execute(work)
+  activate tx
+  tx -> itemDao : findById(itemId)
+  activate itemDao
+  itemDao --> tx : Optional<Item>
+  deactivate itemDao
+  alt 物品不存在 / 已违规下架 / 已完成
+    tx --> service : BusinessException
+    service -> audit : audit(ADMIN_ITEM_VIOLATE, FAIL, 原因)
+    service --> panel : 提示不能下架
+  else 可以下架
+    tx -> flowDao : listActiveByItem(itemId)
+    activate flowDao
+    flowDao --> tx : List<FlowRecord>
+    deactivate flowDao
+    loop 每条进行中的流转
+      tx -> flowDao : updateStatus(CANCELLED, "物品被管理员违规下架")
+    end
+    tx -> itemDao : updateStatus(itemId, VIOLATED, reason)
+    tx -> audit : audit(ADMIN_ITEM_VIOLATE, SUCCESS, 物品标题与原因)
+    tx --> service : 提交事务
+    deactivate tx
+    service -> bus : publish(ITEM) / publish(FLOW)
+    service --> panel : 下架成功
+    bus -> panel : 刷新物品与流转列表
+    panel --> admin : 物品状态显示「违规下架」
+  end
+end
+deactivate service
+deactivate panel
+@enduml

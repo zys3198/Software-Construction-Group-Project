@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor #1E1E1E
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam participantPadding 14
+skinparam participantBackgroundColor #2B2B2B
+skinparam participantBorderColor #666666
+skinparam participantFontColor #F0F0F0
+skinparam actorBackgroundColor #2B2B2B
+skinparam actorBorderColor #666666
+skinparam actorFontColor #F0F0F0
+skinparam sequenceArrowColor #DDDDDD
+skinparam sequenceArrowFontColor #F0F0F0
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #888888
+skinparam sequenceGroupFontColor #EEEEEE
+skinparam sequenceGroupBodyBackgroundColor #242424
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+actor "用户" as user
+participant "LoginFrame" as login
+participant "AuthServiceImpl" as auth
+participant "UserDao" as userDao
+participant "PasswordUtil" as pwd
+participant "OperationLogDao" as logDao
+participant "LogUtil" as log
+participant "MainFrame / AdminFrame" as frame
+
+note over login
+  界面调用统一经 UiTask 在 SwingWorker 中执行，
+  成功后回到 EDT 更新界面；图中省略线程封装。
+end note
+
+user -> login : 输入用户名、密码，点击登录
+activate login
+login -> auth : login(username, password)
+activate auth
+auth -> auth : 校验用户名与密码非空
+alt 输入为空
+  auth --> login : AuthException("请输入用户名和密码")
+  login --> user : 弹窗提示具体原因
+else 输入合法
+  auth -> userDao : findByUsername(username)
+  activate userDao
+  userDao --> auth : Optional<User>
+  deactivate userDao
+  alt 用户不存在
+    auth -> logDao : insert(LOGIN, FAIL, "用户名不存在")
+    auth --> login : AuthException("用户名或密码错误")
+    login --> user : 弹窗提示
+  else 用户存在但已禁用
+    auth -> logDao : insert(LOGIN, FAIL, "账号已禁用")
+    auth --> login : AuthException("账号已被禁用")
+    login --> user : 弹窗提示
+  else 用户正常
+    auth -> pwd : matches(password, salt, passwordHash)
+    activate pwd
+    pwd --> auth : true / false
+    deactivate pwd
+    alt 密码错误
+      auth -> logDao : insert(LOGIN, FAIL, "密码错误")
+      auth --> login : AuthException("用户名或密码错误")
+      login --> user : 弹窗提示
+    else 密码正确
+      auth -> logDao : insert(LOGIN, SUCCESS, "登录成功")
+      auth -> log : info(登录成功, userId)
+      auth --> login : User
+      login -> login : AppContext.setCurrentUser(user)
+      login -> frame : 打开 MainFrame
+      frame -> frame : 管理员点击“后台管理”后打开 AdminFrame
+      login --> user : 进入主界面
+    end
+  end
+end
+deactivate auth
+deactivate login
+@enduml

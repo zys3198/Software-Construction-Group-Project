@@ -1,0 +1,83 @@
+@startuml
+skinparam backgroundColor #1E1E1E
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam participantPadding 14
+skinparam participantBackgroundColor #2B2B2B
+skinparam participantBorderColor #666666
+skinparam participantFontColor #F0F0F0
+skinparam actorBackgroundColor #2B2B2B
+skinparam actorBorderColor #666666
+skinparam actorFontColor #F0F0F0
+skinparam sequenceArrowColor #DDDDDD
+skinparam sequenceArrowFontColor #F0F0F0
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #888888
+skinparam sequenceGroupFontColor #EEEEEE
+skinparam sequenceGroupBodyBackgroundColor #242424
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+actor "用户" as user
+participant "ReviewDialog" as dialog
+participant "ReviewServiceImpl" as service
+participant "Validator" as validator
+participant "FlowRecordDao" as flowDao
+participant "ReviewDao" as reviewDao
+participant "UserDao" as userDao
+participant "CreditStrategy" as credit
+participant "TransactionTemplate" as tx
+participant "AbstractService" as audit
+participant "DataChangeBus" as bus
+participant "CreditDialog" as creditDialog
+
+note over dialog
+  界面经 UiTask 在后台线程调用服务，图中省略线程封装。
+end note
+
+user -> dialog : 对已完成的流转评分并填写评价
+activate dialog
+dialog -> service : submit(flowId, reviewerId, rating, comment)
+activate service
+service -> validator : validateRating / validateComment
+activate validator
+validator --> service : 通过或 ValidationException
+deactivate validator
+service -> flowDao : findById(flowId)
+activate flowDao
+flowDao --> service : Optional<FlowRecord>
+deactivate flowDao
+alt 流转不存在 / 未完成 / 非双方 / 重复评价 / 评价自己
+  service --> dialog : BusinessException
+  dialog --> user : 提示不能评价的原因
+else 允许评价
+  service -> service : 确定 revieweeId 与最近评价窗口
+  service -> tx : execute(work)
+  activate tx
+  tx -> reviewDao : insert(review)
+  tx -> reviewDao : averageRecentRating(revieweeId, window)
+  activate reviewDao
+  reviewDao --> tx : average
+  deactivate reviewDao
+  tx -> userDao : findById(revieweeId)
+  activate userDao
+  userDao --> tx : User
+  deactivate userDao
+  tx -> credit : adjust(currentCredit, average)
+  activate credit
+  credit --> tx : newCredit
+  deactivate credit
+  tx -> userDao : updateCredit(revieweeId, newCredit)
+  tx -> audit : audit(REVIEW_SUBMIT, SUCCESS, 评分与信用变化)
+  tx --> service : 提交事务
+  deactivate tx
+  service -> bus : publish(REVIEW) / publish(USER)
+  service --> dialog : 评价成功
+  dialog --> user : 关闭窗口并提示
+  bus -> creditDialog : 刷新信用分与评价列表
+end
+deactivate service
+deactivate dialog
+@enduml

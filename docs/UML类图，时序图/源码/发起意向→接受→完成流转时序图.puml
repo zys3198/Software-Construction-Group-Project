@@ -1,0 +1,134 @@
+@startuml
+skinparam backgroundColor #1E1E1E
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam participantPadding 14
+skinparam participantBackgroundColor #2B2B2B
+skinparam participantBorderColor #666666
+skinparam participantFontColor #F0F0F0
+skinparam actorBackgroundColor #2B2B2B
+skinparam actorBorderColor #666666
+skinparam actorFontColor #F0F0F0
+skinparam sequenceArrowColor #DDDDDD
+skinparam sequenceArrowFontColor #F0F0F0
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #888888
+skinparam sequenceGroupFontColor #EEEEEE
+skinparam sequenceGroupBodyBackgroundColor #242424
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+actor "用户" as user
+participant "ItemDetailDialog" as detail
+participant "FlowPanel / MyItemPanel" as flowPanel
+participant "FlowServiceImpl" as flow
+participant "Validator" as validator
+participant "ItemDao" as itemDao
+participant "FlowRecordDao" as flowDao
+participant "TransactionTemplate" as tx
+participant "AbstractService" as audit
+participant "DataChangeBus" as bus
+
+note over detail
+  界面经 UiTask 在后台线程调用服务，图中省略线程封装。
+  拒绝与取消走同一状态机的失败/取消分支，图中从略。
+end note
+
+== 发起意向 ==
+user -> detail : 点击「发起意向」，填写留言
+activate detail
+detail -> flow : initiate(itemId, buyerId, message)
+activate flow
+flow -> validator : validateMessage(message)
+activate validator
+validator --> flow : 通过或 ValidationException
+deactivate validator
+flow -> itemDao : findById(itemId)
+activate itemDao
+itemDao --> flow : Optional<Item>
+deactivate itemDao
+alt 物品不存在 / 自己发布 / 非在售 / 已有进行中的意向
+  flow -> audit : audit(FLOW_INITIATE, FAIL, 原因)
+  flow --> detail : BusinessException
+  detail --> user : 提示不能发起的原因
+else 校验通过
+  flow -> flowDao : insert(PENDING)
+  activate flowDao
+  flowDao --> flow : flowId
+  deactivate flowDao
+  flow -> audit : audit(FLOW_INITIATE, SUCCESS, 物品标题)
+  flow -> bus : publish(FLOW)
+  flow --> detail : FlowRecord
+  detail --> user : 意向已提交，等待发布者确认
+end
+deactivate flow
+deactivate detail
+
+== 接受意向 ==
+user -> flowPanel : 在「收到的意向」中点击「接受」
+activate flowPanel
+flowPanel -> flow : accept(flowId, sellerId)
+activate flow
+flow -> tx : execute(work)
+activate tx
+tx -> flowDao : findById(flowId)
+activate flowDao
+flowDao --> tx : FlowRecord
+deactivate flowDao
+tx -> tx : 校验状态 PENDING、操作人为卖方
+tx -> itemDao : findById(itemId)
+activate itemDao
+itemDao --> tx : Item
+deactivate itemDao
+tx -> tx : 校验物品为 ON_SALE
+tx -> flowDao : updateStatus(NEGOTIATING)
+tx -> itemDao : updateStatus(itemId, LOCKED)
+tx -> flowDao : cancelOtherPending(itemId, flowId, 原因)
+tx -> audit : audit(FLOW_ACCEPT, SUCCESS, 物品标题)
+tx --> flow : 提交事务
+deactivate tx
+flow -> bus : publish(FLOW) / publish(ITEM)
+flow --> flowPanel : 接受成功
+bus -> flowPanel : 刷新流转与物品状态
+flowPanel --> user : 物品进入沟通锁定
+deactivate flow
+deactivate flowPanel
+
+== 完成流转 ==
+user -> flowPanel : 点击「完成」，选择售卖或交换
+activate flowPanel
+flowPanel -> flow : complete(flowId, sellerId, tradeType)
+activate flow
+flow -> tx : execute(work)
+activate tx
+tx -> flowDao : findById(flowId)
+activate flowDao
+flowDao --> tx : FlowRecord
+deactivate flowDao
+tx -> tx : 校验状态 NEGOTIATING、操作人为卖方
+tx -> itemDao : findById(itemId)
+activate itemDao
+itemDao --> tx : Item
+deactivate itemDao
+tx -> tx : 校验物品为 LOCKED
+tx -> tx : resolveTradeType(item.tradeMode, requested)
+alt 流转方式不匹配
+  tx --> flow : BusinessException
+  flow -> audit : audit(FLOW_COMPLETE, FAIL, 原因)
+  flow --> flowPanel : 提示该物品只支持售卖/交换
+else 方式合法
+  tx -> flowDao : updateStatus(COMPLETED, tradeType, completedAt)
+  tx -> itemDao : updateStatus(itemId, COMPLETED)
+  tx -> audit : audit(FLOW_COMPLETE, SUCCESS, 方式)
+  tx --> flow : 提交事务
+  flow -> bus : publish(FLOW) / publish(ITEM)
+  flow --> flowPanel : 完成成功
+  bus -> flowPanel : 刷新列表
+  flowPanel --> user : 双方可进入评价
+end
+deactivate tx
+deactivate flow
+deactivate flowPanel
+@enduml
