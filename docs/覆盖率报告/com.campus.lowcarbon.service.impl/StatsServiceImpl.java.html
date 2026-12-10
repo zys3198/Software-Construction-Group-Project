@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatsServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">StatsServiceImpl.java</span></div><h1>StatsServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.dao.CategoryDao;
+import com.campus.lowcarbon.dao.FavoriteDao;
+import com.campus.lowcarbon.dao.FlowRecordDao;
+import com.campus.lowcarbon.dao.ItemDao;
+import com.campus.lowcarbon.dao.UserDao;
+import com.campus.lowcarbon.exception.AppException;
+import com.campus.lowcarbon.exception.BusinessException;
+import com.campus.lowcarbon.model.entity.Category;
+import com.campus.lowcarbon.model.entity.StatsRow;
+import com.campus.lowcarbon.model.entity.User;
+import com.campus.lowcarbon.service.StatsService;
+import com.campus.lowcarbon.util.CsvExporter;
+import com.campus.lowcarbon.util.DateUtil;
+import com.campus.lowcarbon.util.LogUtil;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class StatsServiceImpl implements StatsService {
+
+    private final ItemDao itemDao;
+    private final FlowRecordDao flowRecordDao;
+    private final CategoryDao categoryDao;
+    private final FavoriteDao favoriteDao;
+    private final UserDao userDao;
+
+    public StatsServiceImpl(ItemDao itemDao, FlowRecordDao flowRecordDao, CategoryDao categoryDao,
+<span class="fc" id="L34">                            FavoriteDao favoriteDao, UserDao userDao) {</span>
+<span class="fc" id="L35">        this.itemDao = itemDao;</span>
+<span class="fc" id="L36">        this.flowRecordDao = flowRecordDao;</span>
+<span class="fc" id="L37">        this.categoryDao = categoryDao;</span>
+<span class="fc" id="L38">        this.favoriteDao = favoriteDao;</span>
+<span class="fc" id="L39">        this.userDao = userDao;</span>
+<span class="fc" id="L40">    }</span>
+
+    @Override
+    public List&lt;StatsRow&gt; personal(long userId) {
+<span class="fc" id="L44">        return build(&quot;个人统计&quot;, userId, userId, userId);</span>
+    }
+
+    @Override
+    public List&lt;StatsRow&gt; platform(long adminId) {
+<span class="fc" id="L49">        requireAdmin(adminId);</span>
+<span class="fc" id="L50">        return build(&quot;全平台统计&quot;, null, null, null);</span>
+    }
+
+    @Override
+    public void exportCsv(List&lt;StatsRow&gt; rows, Path target) {
+<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (rows == null || rows.isEmpty()) {</span>
+<span class="fc" id="L56">            throw new AppException(&quot;没有可导出的统计数据&quot;);</span>
+        }
+        try {
+<span class="fc" id="L59">            CsvExporter.exportStats(rows, target);</span>
+<span class="fc" id="L60">            LogUtil.info(&quot;统计报表导出成功：&quot; + target);</span>
+<span class="nc" id="L61">        } catch (IOException e) {</span>
+<span class="nc" id="L62">            throw new AppException(&quot;导出 CSV 失败：&quot; + e.getMessage(), e);</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc" id="L64">    }</span>
+
+    private void requireAdmin(long adminId) {
+<span class="fc" id="L67">        User admin = userDao.findById(adminId)</span>
+<span class="fc" id="L68">                .orElseThrow(() -&gt; new BusinessException(&quot;操作账号不存在&quot;));</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!admin.isAdmin()) {</span>
+<span class="fc" id="L70">            throw new BusinessException(&quot;无管理员权限&quot;);</span>
+        }
+<span class="fc" id="L72">    }</span>
+
+    private List&lt;StatsRow&gt; build(String scope, Long ownerId, Long sellerId, Long favoriteUserId) {
+<span class="fc" id="L75">        Map&lt;String, long[]&gt; counters = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        for (StatsRow row : itemDao.publishStatsByCategory(ownerId)) {</span>
+<span class="fc" id="L77">            long[] values = counters.computeIfAbsent(row.category(), key -&gt; new long[4]);</span>
+<span class="fc" id="L78">            values[0] = row.publishCount();</span>
+<span class="fc" id="L79">        }</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (StatsRow row : flowRecordDao.completedStatsByCategory(sellerId)) {</span>
+<span class="pc" id="L81">            long[] values = counters.computeIfAbsent(row.category(), key -&gt; new long[4]);</span>
+<span class="fc" id="L82">            values[1] = row.completedCount();</span>
+<span class="fc" id="L83">            values[2] = row.sellCount();</span>
+<span class="fc" id="L84">            values[3] = row.exchangeCount();</span>
+<span class="fc" id="L85">        }</span>
+<span class="fc" id="L86">        Map&lt;String, Double&gt; factors = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        for (Category category : categoryDao.findAll(false)) {</span>
+<span class="fc" id="L88">            factors.put(category.getName(), category.getCo2Factor());</span>
+<span class="fc" id="L89">        }</span>
+
+<span class="fc" id="L91">        String generatedAt = DateUtil.nowText();</span>
+<span class="fc" id="L92">        List&lt;StatsRow&gt; rows = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L93">        long totalPublish = 0;</span>
+<span class="fc" id="L94">        long totalCompleted = 0;</span>
+<span class="fc" id="L95">        long totalSell = 0;</span>
+<span class="fc" id="L96">        long totalExchange = 0;</span>
+<span class="fc" id="L97">        double totalCo2 = 0;</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (Map.Entry&lt;String, long[]&gt; entry : counters.entrySet()) {</span>
+<span class="fc" id="L99">            long[] values = entry.getValue();</span>
+<span class="fc" id="L100">            double factor = factors.getOrDefault(entry.getKey(), 0D);</span>
+<span class="fc" id="L101">            double co2 = values[1] * factor;</span>
+<span class="fc" id="L102">            rows.add(new StatsRow(scope, entry.getKey(), values[0], values[1], 0,</span>
+                    values[2], values[3], co2, generatedAt));
+<span class="fc" id="L104">            totalPublish += values[0];</span>
+<span class="fc" id="L105">            totalCompleted += values[1];</span>
+<span class="fc" id="L106">            totalSell += values[2];</span>
+<span class="fc" id="L107">            totalExchange += values[3];</span>
+<span class="fc" id="L108">            totalCo2 += co2;</span>
+<span class="fc" id="L109">        }</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        long totalFavorite = favoriteUserId == null ? 0 : favoriteDao.countByUser(favoriteUserId);</span>
+<span class="fc" id="L111">        rows.add(new StatsRow(scope, &quot;合计&quot;, totalPublish, totalCompleted, totalFavorite,</span>
+                totalSell, totalExchange, totalCo2, generatedAt));
+<span class="fc" id="L113">        return rows;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

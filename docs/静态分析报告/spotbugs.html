@@ -1,0 +1,1211 @@
+
+<!DOCTYPE html
+  PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+   <head>
+      <meta charset="UTF-8"/>
+      <title>SpotBugs Report</title>
+      <style type="text/css">
+		.tablerow0 {
+			background: #EEEEEE;
+		}
+
+		.tablerow1 {
+			background: white;
+		}
+
+		.detailrow0 {
+			background: #EEEEEE;
+		}
+
+		.detailrow1 {
+			background: white;
+		}
+
+		.tableheader {
+			background: #b9b9fe;
+			font-size: larger;
+		}
+
+		.tablerow0:hover, .tablerow1:hover {
+			background: #aaffaa;
+		}
+
+		.priority-1 {
+				color: red;
+				font-weight: bold;
+		}
+		.priority-2 {
+				color: orange;
+				font-weight: bold;
+		}
+		.priority-3 {
+				color: green;
+				font-weight: bold;
+		}
+		.priority-4 {
+				color: blue;
+				font-weight: bold;
+		}
+		</style>
+      <script type="text/javascript">
+			function toggleRow(elid) {
+				if (document.getElementById) {
+					element = document.getElementById(elid);
+					if (element) {
+						if (element.style.display == 'none') {
+							element.style.display = 'block';
+							//window.status = 'Toggle on!';
+						} else {
+							element.style.display = 'none';
+							//window.status = 'Toggle off!';
+						}
+					}
+				}
+			}
+		</script>
+   </head>
+   <body>
+      <h1>
+         <a href="https://spotbugs.github.io/">SpotBugs</a> Report</h1>
+      <h2>Project Information</h2>
+      <p>Project: 
+		低碳校园资源循环流转桌面系统</p>
+      <p>SpotBugs version: 4.8.6</p>
+      <p>Code analyzed:</p>
+      <ul>
+         <li>C:\ZYS\Project\Software-Construction-Group-Project\target\classes</li>
+      </ul>
+      <p>
+         <br/>
+         <br/>
+      </p>
+      <h2>Metrics</h2>
+      <p>6886 lines of code analyzed,
+	in 139 classes, 
+	in 17 packages.</p>
+      <table width="500" cellpadding="5" cellspacing="2">
+         <tr class="tableheader">
+            <th align="left">Metric</th>
+            <th align="right">Total</th>
+            <th align="right">Density*</th>
+         </tr>
+         <tr class="tablerow0">
+            <td>High Priority Warnings</td>
+            <td align="right">1</td>
+            <td align="right">0.15</td>
+         </tr>
+         <tr class="tablerow1">
+            <td>Medium Priority Warnings</td>
+            <td align="right">67</td>
+            <td align="right">9.73</td>
+         </tr>
+         <tr class="$totalClass">
+            <td>
+               <b>Total Warnings</b>
+            </td>
+            <td align="right">
+               <b>68</b>
+            </td>
+            <td align="right">
+               <b>9.88</b>
+            </td>
+         </tr>
+      </table>
+      <p>
+         <i>(* Defects per Thousand lines of non-commenting source statements)</i>
+      </p>
+      <p>
+         <br/>
+         <br/>
+      </p>
+      <h2>Contents</h2>
+      <ul>
+         <li>
+            <a href="#Warnings_BAD_PRACTICE">Bad practice Warnings</a>
+         </li>
+         <li>
+            <a href="#Warnings_MALICIOUS_CODE">Malicious code vulnerability Warnings</a>
+         </li>
+         <li>
+            <a href="#Warnings_SECURITY">Security Warnings</a>
+         </li>
+         <li>
+            <a href="#Details">Details</a>
+         </li>
+      </ul>
+      <h1>Summary</h1>
+      <table width="500" cellpadding="5" cellspacing="2">
+         <tr class="tableheader">
+            <th align="left">Warning Type</th>
+            <th align="right">Number</th>
+         </tr>
+         <tr class="tablerow0">
+            <td>
+               <a href="#Warnings_BAD_PRACTICE">Bad practice Warnings</a>
+            </td>
+            <td align="right">1</td>
+         </tr>
+         <tr class="tablerow1">
+            <td>
+               <a href="#Warnings_MALICIOUS_CODE">Malicious code vulnerability Warnings</a>
+            </td>
+            <td align="right">66</td>
+         </tr>
+         <tr class="tablerow0">
+            <td>
+               <a href="#Warnings_SECURITY">Security Warnings</a>
+            </td>
+            <td align="right">1</td>
+         </tr>
+         <tr class="tablerow1">
+            <td>
+               <b>Total</b>
+            </td>
+            <td align="right">
+               <b>68</b>
+            </td>
+         </tr>
+      </table>
+      <h1>Warnings</h1>
+      <p>Click on a warning row to see full context information.</p>
+      <h2>
+         <a name="Warnings_BAD_PRACTICE">Bad practice Warnings</a>
+      </h2>
+      <table class="warningtable" width="100%" cellspacing="0">
+         <tr class="tableheader">
+            <th align="left">Code</th>
+            <th align="left">Warning</th>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e749');">
+            <td>
+               <span class="priority-2">CT</span>
+            </td>
+            <td>Exception thrown in class com.campus.lowcarbon.ui.AdminFrame at new com.campus.lowcarbon.ui.AdminFrame(AppContext) will leave the constructor. The object under construction remains partially initialized and may be vulnerable to Finalizer attacks.</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e749" style="display: none;">
+                  <a href="#CT_CONSTRUCTOR_THROW">Bug type CT_CONSTRUCTOR_THROW (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.AdminFrame<br/>In method new com.campus.lowcarbon.ui.AdminFrame(AppContext)<br/>At AdminFrame.java:[line 59]<br/>At AdminFrame.java:[line 59]</p>
+            </td>
+         </tr>
+      </table>
+      <h2>
+         <a name="Warnings_MALICIOUS_CODE">Malicious code vulnerability Warnings</a>
+      </h2>
+      <table class="warningtable" width="100%" cellspacing="0">
+         <tr class="tableheader">
+            <th align="left">Code</th>
+            <th align="left">Warning</th>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e7');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.app.AppContext.getAdminService() may expose internal representation by returning AppContext.adminService</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e7" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.app.AppContext<br/>In method com.campus.lowcarbon.app.AppContext.getAdminService()<br/>Field com.campus.lowcarbon.app.AppContext.adminService<br/>At AppContext.java:[line 130]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e23');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.app.AppContext.getCurrentUser() may expose internal representation by returning AppContext.currentUser</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e23" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.app.AppContext<br/>In method com.campus.lowcarbon.app.AppContext.getCurrentUser()<br/>Field com.campus.lowcarbon.app.AppContext.currentUser<br/>At AppContext.java:[line 138]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e39');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.app.AppContext.getRecommendService() may expose internal representation by returning AppContext.recommendService</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e39" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.app.AppContext<br/>In method com.campus.lowcarbon.app.AppContext.getRecommendService()<br/>Field com.campus.lowcarbon.app.AppContext.recommendService<br/>At AppContext.java:[line 134]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e105');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.categoryDao() may expose internal representation by returning DaoFactory.categoryDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e105" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.categoryDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.categoryDao<br/>At DaoFactory.java:[line 33]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e121');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.configDao() may expose internal representation by returning DaoFactory.configDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e121" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.configDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.configDao<br/>At DaoFactory.java:[line 61]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e137');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.favoriteDao() may expose internal representation by returning DaoFactory.favoriteDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e137" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.favoriteDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.favoriteDao<br/>At DaoFactory.java:[line 45]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e153');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.flowRecordDao() may expose internal representation by returning DaoFactory.flowRecordDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e153" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.flowRecordDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.flowRecordDao<br/>At DaoFactory.java:[line 49]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e170');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.itemDao() may expose internal representation by returning DaoFactory.itemDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e170" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.itemDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.itemDao<br/>At DaoFactory.java:[line 37]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e186');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.itemViewDao() may expose internal representation by returning DaoFactory.itemViewDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e186" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.itemViewDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.itemViewDao<br/>At DaoFactory.java:[line 41]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e202');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.operationLogDao() may expose internal representation by returning DaoFactory.operationLogDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e202" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.operationLogDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.operationLogDao<br/>At DaoFactory.java:[line 57]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e218');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.reviewDao() may expose internal representation by returning DaoFactory.reviewDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e218" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.reviewDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.reviewDao<br/>At DaoFactory.java:[line 53]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e234');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.dao.DaoFactory.userDao() may expose internal representation by returning DaoFactory.userDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e234" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.dao.DaoFactory<br/>In method com.campus.lowcarbon.dao.DaoFactory.userDao()<br/>Field com.campus.lowcarbon.dao.DaoFactory.userDao<br/>At DaoFactory.java:[line 29]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e262');">
+            <td>
+               <span class="priority-2">EI</span>
+            </td>
+            <td>com.campus.lowcarbon.model.entity.Recommendation.item() may expose internal representation by returning Recommendation.item</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e262" style="display: none;">
+                  <a href="#EI_EXPOSE_REP">Bug type EI_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.model.entity.Recommendation<br/>In method com.campus.lowcarbon.model.entity.Recommendation.item()<br/>Field com.campus.lowcarbon.model.entity.Recommendation.item<br/>At Recommendation.java:[line 6]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e55');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>com.campus.lowcarbon.app.AppContext.setCurrentUser(User) may expose internal representation by storing an externally mutable object into AppContext.currentUser</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e55" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.app.AppContext<br/>In method com.campus.lowcarbon.app.AppContext.setCurrentUser(User)<br/>Field com.campus.lowcarbon.app.AppContext.currentUser<br/>Local variable named currentUser<br/>At AppContext.java:[line 142]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e278');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.model.entity.Recommendation(Item, long, String) may expose internal representation by storing an externally mutable object into Recommendation.item</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e278" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.model.entity.Recommendation<br/>In method new com.campus.lowcarbon.model.entity.Recommendation(Item, long, String)<br/>Field com.campus.lowcarbon.model.entity.Recommendation.item<br/>Local variable named item<br/>At Recommendation.java:[line 6]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e296');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager) may expose internal representation by storing an externally mutable object into AdminServiceImpl.categoryDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e296" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.AdminServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager)<br/>Field com.campus.lowcarbon.service.impl.AdminServiceImpl.categoryDao<br/>Local variable named categoryDao<br/>At AdminServiceImpl.java:[line 51]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e314');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager) may expose internal representation by storing an externally mutable object into AdminServiceImpl.flowRecordDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e314" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.AdminServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager)<br/>Field com.campus.lowcarbon.service.impl.AdminServiceImpl.flowRecordDao<br/>Local variable named flowRecordDao<br/>At AdminServiceImpl.java:[line 52]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e332');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager) may expose internal representation by storing an externally mutable object into AdminServiceImpl.itemDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e332" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.AdminServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager)<br/>Field com.campus.lowcarbon.service.impl.AdminServiceImpl.itemDao<br/>Local variable named itemDao<br/>At AdminServiceImpl.java:[line 50]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e351');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager) may expose internal representation by storing an externally mutable object into AdminServiceImpl.userDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e351" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.AdminServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.AdminServiceImpl(UserDao, ItemDao, CategoryDao, FlowRecordDao, TransactionTemplate, OperationLogDao, DatabaseManager)<br/>Field com.campus.lowcarbon.service.impl.AdminServiceImpl.userDao<br/>Local variable named userDao<br/>At AdminServiceImpl.java:[line 49]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e369');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.AuthServiceImpl(UserDao, OperationLogDao) may expose internal representation by storing an externally mutable object into AuthServiceImpl.userDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e369" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.AuthServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.AuthServiceImpl(UserDao, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.AuthServiceImpl.userDao<br/>Local variable named userDao<br/>At AuthServiceImpl.java:[line 25]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e387');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.FlowServiceImpl(ItemDao, FlowRecordDao, TransactionTemplate, OperationLogDao) may expose internal representation by storing an externally mutable object into FlowServiceImpl.flowRecordDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e387" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.FlowServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.FlowServiceImpl(ItemDao, FlowRecordDao, TransactionTemplate, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.FlowServiceImpl.flowRecordDao<br/>Local variable named flowRecordDao<br/>At FlowServiceImpl.java:[line 34]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e405');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.FlowServiceImpl(ItemDao, FlowRecordDao, TransactionTemplate, OperationLogDao) may expose internal representation by storing an externally mutable object into FlowServiceImpl.itemDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e405" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.FlowServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.FlowServiceImpl(ItemDao, FlowRecordDao, TransactionTemplate, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.FlowServiceImpl.itemDao<br/>Local variable named itemDao<br/>At FlowServiceImpl.java:[line 33]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e423');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.ItemServiceImpl(ItemDao, CategoryDao, OperationLogDao) may expose internal representation by storing an externally mutable object into ItemServiceImpl.categoryDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e423" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.ItemServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.ItemServiceImpl(ItemDao, CategoryDao, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.ItemServiceImpl.categoryDao<br/>Local variable named categoryDao<br/>At ItemServiceImpl.java:[line 27]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e441');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.ItemServiceImpl(ItemDao, CategoryDao, OperationLogDao) may expose internal representation by storing an externally mutable object into ItemServiceImpl.itemDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e441" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.ItemServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.ItemServiceImpl(ItemDao, CategoryDao, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.ItemServiceImpl.itemDao<br/>Local variable named itemDao<br/>At ItemServiceImpl.java:[line 26]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e459');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.RecommendServiceImpl(FavoriteDao, FlowRecordDao, ItemViewDao, ItemDao) may expose internal representation by storing an externally mutable object into RecommendServiceImpl.favoriteDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e459" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.RecommendServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.RecommendServiceImpl(FavoriteDao, FlowRecordDao, ItemViewDao, ItemDao)<br/>Field com.campus.lowcarbon.service.impl.RecommendServiceImpl.favoriteDao<br/>Local variable named favoriteDao<br/>At RecommendServiceImpl.java:[line 46]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e477');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.RecommendServiceImpl(FavoriteDao, FlowRecordDao, ItemViewDao, ItemDao) may expose internal representation by storing an externally mutable object into RecommendServiceImpl.flowRecordDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e477" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.RecommendServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.RecommendServiceImpl(FavoriteDao, FlowRecordDao, ItemViewDao, ItemDao)<br/>Field com.campus.lowcarbon.service.impl.RecommendServiceImpl.flowRecordDao<br/>Local variable named flowRecordDao<br/>At RecommendServiceImpl.java:[line 47]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e495');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.RecommendServiceImpl(FavoriteDao, FlowRecordDao, ItemViewDao, ItemDao) may expose internal representation by storing an externally mutable object into RecommendServiceImpl.itemDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e495" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.RecommendServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.RecommendServiceImpl(FavoriteDao, FlowRecordDao, ItemViewDao, ItemDao)<br/>Field com.campus.lowcarbon.service.impl.RecommendServiceImpl.itemDao<br/>Local variable named itemDao<br/>At RecommendServiceImpl.java:[line 49]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e513');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.ReviewServiceImpl(FlowRecordDao, ReviewDao, UserDao, CreditStrategy, TransactionTemplate, OperationLogDao) may expose internal representation by storing an externally mutable object into ReviewServiceImpl.flowRecordDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e513" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.ReviewServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.ReviewServiceImpl(FlowRecordDao, ReviewDao, UserDao, CreditStrategy, TransactionTemplate, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.ReviewServiceImpl.flowRecordDao<br/>Local variable named flowRecordDao<br/>At ReviewServiceImpl.java:[line 34]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e531');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.ReviewServiceImpl(FlowRecordDao, ReviewDao, UserDao, CreditStrategy, TransactionTemplate, OperationLogDao) may expose internal representation by storing an externally mutable object into ReviewServiceImpl.reviewDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e531" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.ReviewServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.ReviewServiceImpl(FlowRecordDao, ReviewDao, UserDao, CreditStrategy, TransactionTemplate, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.ReviewServiceImpl.reviewDao<br/>Local variable named reviewDao<br/>At ReviewServiceImpl.java:[line 35]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e550');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.ReviewServiceImpl(FlowRecordDao, ReviewDao, UserDao, CreditStrategy, TransactionTemplate, OperationLogDao) may expose internal representation by storing an externally mutable object into ReviewServiceImpl.userDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e550" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.ReviewServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.ReviewServiceImpl(FlowRecordDao, ReviewDao, UserDao, CreditStrategy, TransactionTemplate, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.ReviewServiceImpl.userDao<br/>Local variable named userDao<br/>At ReviewServiceImpl.java:[line 36]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e568');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.SearchServiceImpl(ItemDao, ItemViewDao, FavoriteDao, CategoryDao, OperationLogDao) may expose internal representation by storing an externally mutable object into SearchServiceImpl.categoryDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e568" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.SearchServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.SearchServiceImpl(ItemDao, ItemViewDao, FavoriteDao, CategoryDao, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.SearchServiceImpl.categoryDao<br/>Local variable named categoryDao<br/>At SearchServiceImpl.java:[line 34]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e586');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.SearchServiceImpl(ItemDao, ItemViewDao, FavoriteDao, CategoryDao, OperationLogDao) may expose internal representation by storing an externally mutable object into SearchServiceImpl.favoriteDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e586" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.SearchServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.SearchServiceImpl(ItemDao, ItemViewDao, FavoriteDao, CategoryDao, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.SearchServiceImpl.favoriteDao<br/>Local variable named favoriteDao<br/>At SearchServiceImpl.java:[line 33]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e604');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.SearchServiceImpl(ItemDao, ItemViewDao, FavoriteDao, CategoryDao, OperationLogDao) may expose internal representation by storing an externally mutable object into SearchServiceImpl.itemDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e604" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.SearchServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.SearchServiceImpl(ItemDao, ItemViewDao, FavoriteDao, CategoryDao, OperationLogDao)<br/>Field com.campus.lowcarbon.service.impl.SearchServiceImpl.itemDao<br/>Local variable named itemDao<br/>At SearchServiceImpl.java:[line 31]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e622');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao) may expose internal representation by storing an externally mutable object into StatsServiceImpl.categoryDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e622" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.StatsServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao)<br/>Field com.campus.lowcarbon.service.impl.StatsServiceImpl.categoryDao<br/>Local variable named categoryDao<br/>At StatsServiceImpl.java:[line 37]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e640');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao) may expose internal representation by storing an externally mutable object into StatsServiceImpl.favoriteDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e640" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.StatsServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao)<br/>Field com.campus.lowcarbon.service.impl.StatsServiceImpl.favoriteDao<br/>Local variable named favoriteDao<br/>At StatsServiceImpl.java:[line 38]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e658');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao) may expose internal representation by storing an externally mutable object into StatsServiceImpl.flowRecordDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e658" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.StatsServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao)<br/>Field com.campus.lowcarbon.service.impl.StatsServiceImpl.flowRecordDao<br/>Local variable named flowRecordDao<br/>At StatsServiceImpl.java:[line 36]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e676');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao) may expose internal representation by storing an externally mutable object into StatsServiceImpl.itemDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e676" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.StatsServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao)<br/>Field com.campus.lowcarbon.service.impl.StatsServiceImpl.itemDao<br/>Local variable named itemDao<br/>At StatsServiceImpl.java:[line 35]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e694');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao) may expose internal representation by storing an externally mutable object into StatsServiceImpl.userDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e694" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.StatsServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.StatsServiceImpl(ItemDao, FlowRecordDao, CategoryDao, FavoriteDao, UserDao)<br/>Field com.campus.lowcarbon.service.impl.StatsServiceImpl.userDao<br/>Local variable named userDao<br/>At StatsServiceImpl.java:[line 39]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e712');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.UserServiceImpl(UserDao, ReviewDao) may expose internal representation by storing an externally mutable object into UserServiceImpl.reviewDao</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e712" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.UserServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.UserServiceImpl(UserDao, ReviewDao)<br/>Field com.campus.lowcarbon.service.impl.UserServiceImpl.reviewDao<br/>Local variable named reviewDao<br/>At UserServiceImpl.java:[line 19]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e730');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.service.impl.UserServiceImpl(UserDao, ReviewDao) may expose internal representation by storing an externally mutable object into UserServiceImpl.userDao</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e730" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.service.impl.UserServiceImpl<br/>In method new com.campus.lowcarbon.service.impl.UserServiceImpl(UserDao, ReviewDao)<br/>Field com.campus.lowcarbon.service.impl.UserServiceImpl.userDao<br/>Local variable named userDao<br/>At UserServiceImpl.java:[line 18]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e763');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.AdminFrame(AppContext) may expose internal representation by storing an externally mutable object into AdminFrame.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e763" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.AdminFrame<br/>In method new com.campus.lowcarbon.ui.AdminFrame(AppContext)<br/>Field com.campus.lowcarbon.ui.AdminFrame.context<br/>Local variable named context<br/>At AdminFrame.java:[line 61]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e781');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.LoginFrame(AppContext) may expose internal representation by storing an externally mutable object into LoginFrame.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e781" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.LoginFrame<br/>In method new com.campus.lowcarbon.ui.LoginFrame(AppContext)<br/>Field com.campus.lowcarbon.ui.LoginFrame.context<br/>Local variable named context<br/>At LoginFrame.java:[line 35]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e799');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.MainFrame(AppContext) may expose internal representation by storing an externally mutable object into MainFrame.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e799" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.MainFrame<br/>In method new com.campus.lowcarbon.ui.MainFrame(AppContext)<br/>Field com.campus.lowcarbon.ui.MainFrame.context<br/>Local variable named context<br/>At MainFrame.java:[line 62]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e817');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.CategoryEditDialog(Window, AppContext, Category) may expose internal representation by storing an externally mutable object into CategoryEditDialog.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e817" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.CategoryEditDialog<br/>In method new com.campus.lowcarbon.ui.dialog.CategoryEditDialog(Window, AppContext, Category)<br/>Field com.campus.lowcarbon.ui.dialog.CategoryEditDialog.context<br/>Local variable named context<br/>At CategoryEditDialog.java:[line 41]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e835');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.CategoryEditDialog(Window, AppContext, Category) may expose internal representation by storing an externally mutable object into CategoryEditDialog.existing</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e835" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.CategoryEditDialog<br/>In method new com.campus.lowcarbon.ui.dialog.CategoryEditDialog(Window, AppContext, Category)<br/>Field com.campus.lowcarbon.ui.dialog.CategoryEditDialog.existing<br/>Local variable named existing<br/>At CategoryEditDialog.java:[line 42]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e853');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.ChangePasswordDialog(Window, AppContext) may expose internal representation by storing an externally mutable object into ChangePasswordDialog.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e853" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.ChangePasswordDialog<br/>In method new com.campus.lowcarbon.ui.dialog.ChangePasswordDialog(Window, AppContext)<br/>Field com.campus.lowcarbon.ui.dialog.ChangePasswordDialog.context<br/>Local variable named context<br/>At ChangePasswordDialog.java:[line 29]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e871');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.CreditDialog(Window, AppContext) may expose internal representation by storing an externally mutable object into CreditDialog.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e871" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.CreditDialog<br/>In method new com.campus.lowcarbon.ui.dialog.CreditDialog(Window, AppContext)<br/>Field com.campus.lowcarbon.ui.dialog.CreditDialog.context<br/>Local variable named context<br/>At CreditDialog.java:[line 32]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e889');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.ItemDetailDialog(Window, AppContext, Item) may expose internal representation by storing an externally mutable object into ItemDetailDialog.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e889" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.ItemDetailDialog<br/>In method new com.campus.lowcarbon.ui.dialog.ItemDetailDialog(Window, AppContext, Item)<br/>Field com.campus.lowcarbon.ui.dialog.ItemDetailDialog.context<br/>Local variable named context<br/>At ItemDetailDialog.java:[line 45]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e907');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.ItemDetailDialog(Window, AppContext, Item) may expose internal representation by storing an externally mutable object into ItemDetailDialog.item</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e907" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.ItemDetailDialog<br/>In method new com.campus.lowcarbon.ui.dialog.ItemDetailDialog(Window, AppContext, Item)<br/>Field com.campus.lowcarbon.ui.dialog.ItemDetailDialog.item<br/>Local variable named item<br/>At ItemDetailDialog.java:[line 46]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e925');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.ItemEditDialog(Window, AppContext, Item) may expose internal representation by storing an externally mutable object into ItemEditDialog.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e925" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.ItemEditDialog<br/>In method new com.campus.lowcarbon.ui.dialog.ItemEditDialog(Window, AppContext, Item)<br/>Field com.campus.lowcarbon.ui.dialog.ItemEditDialog.context<br/>Local variable named context<br/>At ItemEditDialog.java:[line 53]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e944');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.ItemEditDialog(Window, AppContext, Item) may expose internal representation by storing an externally mutable object into ItemEditDialog.existing</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e944" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.ItemEditDialog<br/>In method new com.campus.lowcarbon.ui.dialog.ItemEditDialog(Window, AppContext, Item)<br/>Field com.campus.lowcarbon.ui.dialog.ItemEditDialog.existing<br/>Local variable named existing<br/>At ItemEditDialog.java:[line 54]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e962');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.RegisterDialog(Window, AppContext, Consumer) may expose internal representation by storing an externally mutable object into RegisterDialog.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e962" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.RegisterDialog<br/>In method new com.campus.lowcarbon.ui.dialog.RegisterDialog(Window, AppContext, Consumer)<br/>Field com.campus.lowcarbon.ui.dialog.RegisterDialog.context<br/>Local variable named context<br/>At RegisterDialog.java:[line 32]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e980');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.UserDetailDialog(Window, AppContext, User) may expose internal representation by storing an externally mutable object into UserDetailDialog.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e980" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.UserDetailDialog<br/>In method new com.campus.lowcarbon.ui.dialog.UserDetailDialog(Window, AppContext, User)<br/>Field com.campus.lowcarbon.ui.dialog.UserDetailDialog.context<br/>Local variable named context<br/>At UserDetailDialog.java:[line 37]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e998');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.dialog.UserDetailDialog(Window, AppContext, User) may expose internal representation by storing an externally mutable object into UserDetailDialog.user</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e998" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.dialog.UserDetailDialog<br/>In method new com.campus.lowcarbon.ui.dialog.UserDetailDialog(Window, AppContext, User)<br/>Field com.campus.lowcarbon.ui.dialog.UserDetailDialog.user<br/>Local variable named user<br/>At UserDetailDialog.java:[line 38]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e1016');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.FavoritePanel(AppContext) may expose internal representation by storing an externally mutable object into FavoritePanel.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e1016" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.FavoritePanel<br/>In method new com.campus.lowcarbon.ui.panel.FavoritePanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.FavoritePanel.context<br/>Local variable named context<br/>At FavoritePanel.java:[line 29]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e1034');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.FlowPanel(AppContext) may expose internal representation by storing an externally mutable object into FlowPanel.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e1034" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.FlowPanel<br/>In method new com.campus.lowcarbon.ui.panel.FlowPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.FlowPanel.context<br/>Local variable named context<br/>At FlowPanel.java:[line 53]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e1052');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.ItemListPanel(AppContext) may expose internal representation by storing an externally mutable object into ItemListPanel.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e1052" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.ItemListPanel<br/>In method new com.campus.lowcarbon.ui.panel.ItemListPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.ItemListPanel.context<br/>Local variable named context<br/>At ItemListPanel.java:[line 41]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e1070');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.MyItemPanel(AppContext) may expose internal representation by storing an externally mutable object into MyItemPanel.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e1070" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.MyItemPanel<br/>In method new com.campus.lowcarbon.ui.panel.MyItemPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.MyItemPanel.context<br/>Local variable named context<br/>At MyItemPanel.java:[line 33]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e1088');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.RecommendPanel(AppContext) may expose internal representation by storing an externally mutable object into RecommendPanel.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e1088" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.RecommendPanel<br/>In method new com.campus.lowcarbon.ui.panel.RecommendPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.RecommendPanel.context<br/>Local variable named context<br/>At RecommendPanel.java:[line 30]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e1106');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.StatsPanel(AppContext, boolean) may expose internal representation by storing an externally mutable object into StatsPanel.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e1106" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.StatsPanel<br/>In method new com.campus.lowcarbon.ui.panel.StatsPanel(AppContext, boolean)<br/>Field com.campus.lowcarbon.ui.panel.StatsPanel.context<br/>Local variable named context<br/>At StatsPanel.java:[line 42]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e1124');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.admin.AdminItemPanel(AppContext) may expose internal representation by storing an externally mutable object into AdminItemPanel.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e1124" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.admin.AdminItemPanel<br/>In method new com.campus.lowcarbon.ui.panel.admin.AdminItemPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.admin.AdminItemPanel.context<br/>Local variable named context<br/>At AdminItemPanel.java:[line 35]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e1143');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.admin.CategoryPanel(AppContext) may expose internal representation by storing an externally mutable object into CategoryPanel.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e1143" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.admin.CategoryPanel<br/>In method new com.campus.lowcarbon.ui.panel.admin.CategoryPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.admin.CategoryPanel.context<br/>Local variable named context<br/>At CategoryPanel.java:[line 28]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e1161');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.admin.LogPanel(AppContext) may expose internal representation by storing an externally mutable object into LogPanel.context</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e1161" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.admin.LogPanel<br/>In method new com.campus.lowcarbon.ui.panel.admin.LogPanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.admin.LogPanel.context<br/>Local variable named context<br/>At LogPanel.java:[line 38]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e1179');">
+            <td>
+               <span class="priority-2">EI2</span>
+            </td>
+            <td>new com.campus.lowcarbon.ui.panel.admin.UserManagePanel(AppContext) may expose internal representation by storing an externally mutable object into UserManagePanel.context</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e1179" style="display: none;">
+                  <a href="#EI_EXPOSE_REP2">Bug type EI_EXPOSE_REP2 (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.ui.panel.admin.UserManagePanel<br/>In method new com.campus.lowcarbon.ui.panel.admin.UserManagePanel(AppContext)<br/>Field com.campus.lowcarbon.ui.panel.admin.UserManagePanel.context<br/>Local variable named context<br/>At UserManagePanel.java:[line 34]</p>
+            </td>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e73');">
+            <td>
+               <span class="priority-2">MS</span>
+            </td>
+            <td>Public static com.campus.lowcarbon.app.AppContext.create() may expose internal representation by returning AppContext.instance</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e73" style="display: none;">
+                  <a href="#MS_EXPOSE_REP">Bug type MS_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.app.AppContext<br/>In method com.campus.lowcarbon.app.AppContext.create()<br/>Field com.campus.lowcarbon.app.AppContext.instance<br/>At AppContext.java:[line 79]</p>
+            </td>
+         </tr>
+         <tr class="tablerow0" onclick="toggleRow('d1e89');">
+            <td>
+               <span class="priority-2">MS</span>
+            </td>
+            <td>Public static com.campus.lowcarbon.app.AppContext.get() may expose internal representation by returning AppContext.instance</td>
+         </tr>
+         <tr class="detailrow0">
+            <td/>
+            <td>
+               <p id="d1e89" style="display: none;">
+                  <a href="#MS_EXPOSE_REP">Bug type MS_EXPOSE_REP (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.app.AppContext<br/>In method com.campus.lowcarbon.app.AppContext.get()<br/>Field com.campus.lowcarbon.app.AppContext.instance<br/>At AppContext.java:[line 86]</p>
+            </td>
+         </tr>
+      </table>
+      <h2>
+         <a name="Warnings_SECURITY">Security Warnings</a>
+      </h2>
+      <table class="warningtable" width="100%" cellspacing="0">
+         <tr class="tableheader">
+            <th align="left">Code</th>
+            <th align="left">Warning</th>
+         </tr>
+         <tr class="tablerow1" onclick="toggleRow('d1e250');">
+            <td>
+               <span class="priority-1">SQL</span>
+            </td>
+            <td>com.campus.lowcarbon.db.DatabaseManager.lambda$vacuumInto$0(Path, Connection) passes a nonconstant String to an execute or addBatch method on an SQL statement</td>
+         </tr>
+         <tr class="detailrow1">
+            <td/>
+            <td>
+               <p id="d1e250" style="display: none;">
+                  <a href="#SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE">Bug type SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE (click for details)</a>
+                  <br/>In class com.campus.lowcarbon.db.DatabaseManager<br/>In method com.campus.lowcarbon.db.DatabaseManager.lambda$vacuumInto$0(Path, Connection)<br/>At DatabaseManager.java:[line 65]</p>
+            </td>
+         </tr>
+      </table>
+      <h1>
+         <a name="Details">Details</a>
+      </h1>
+      <h2>
+         <a name="CT_CONSTRUCTOR_THROW">CT_CONSTRUCTOR_THROW: Be wary of letting constructors throw exceptions.</a>
+      </h2>
+      
+            <p>Classes that throw exceptions in their constructors are vulnerable to Finalizer attacks</p>
+
+            <p>A finalizer attack can be prevented, by declaring the class final, using an empty finalizer declared as final, or by a clever use of a private constructor.</p>
+
+            <p>See <a href="https://wiki.sei.cmu.edu/confluence/display/java/OBJ11-J.+Be+wary+of+letting+constructors+throw+exceptions"><code>SEI CERT Rule OBJ-11</code></a>
+            for more information.
+            </p>
+            
+    <h2>
+         <a name="EI_EXPOSE_REP">EI_EXPOSE_REP: May expose internal representation by returning reference to mutable object</a>
+      </h2>
+
+  <p> Returning a reference to a mutable object value stored in one of the object's fields
+  exposes the internal representation of the object.&nbsp;
+   If instances
+   are accessed by untrusted code, and unchecked changes to
+   the mutable object would compromise security or other
+   important properties, you will need to do something different.
+  Returning a new copy of the object is better approach in many situations.</p>
+
+    <h2>
+         <a name="EI_EXPOSE_REP2">EI_EXPOSE_REP2: May expose internal representation by incorporating reference to mutable object</a>
+      </h2>
+
+  <p> This code stores a reference to an externally mutable object into the
+  internal representation of the object.&nbsp;
+   If instances
+   are accessed by untrusted code, and unchecked changes to
+   the mutable object would compromise security or other
+   important properties, you will need to do something different.
+  Storing a copy of the object is better approach in many situations.</p>
+
+    <h2>
+         <a name="MS_EXPOSE_REP">MS_EXPOSE_REP: Public static method may expose internal representation by returning a mutable object or array</a>
+      </h2>
+
+  <p> A public static method returns a reference to a mutable object or
+   an array that is part of the static state of the class.
+   Any code that calls this method can freely modify
+   the underlying array.
+   One fix is to return a copy of the array.</p>
+
+    <h2>
+         <a name="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE">SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE: Nonconstant string passed to execute or addBatch method on an SQL statement</a>
+      </h2>
+
+  <p>The method invokes the execute or addBatch method on an SQL statement with a String that seems
+to be dynamically generated. Consider using
+a prepared statement instead. It is more efficient and less vulnerable to
+SQL injection attacks.
+</p>
+
+    </body>
+</html>

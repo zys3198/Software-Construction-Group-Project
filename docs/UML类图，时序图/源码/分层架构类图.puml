@@ -1,0 +1,166 @@
+@startuml
+!pragma layout smetana
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 12
+skinparam backgroundColor #1E1E1E
+skinparam packageBackgroundColor #242424
+skinparam packageBorderColor #666666
+skinparam packageFontColor #F0F0F0
+skinparam classBackgroundColor #2B2B2B
+skinparam classBorderColor #666666
+skinparam classFontColor #F0F0F0
+skinparam interfaceBackgroundColor #263238
+skinparam interfaceBorderColor #607D8B
+skinparam interfaceFontColor #ECEFF1
+skinparam arrowColor #AAAAAA
+skinparam arrowFontColor #DDDDDD
+skinparam nodesep 18
+skinparam ranksep 26
+
+package "ui 界面层" as ui {
+  class LoginFrame
+  class MainFrame
+  class AdminFrame
+  class UiTask
+  class UiSupport
+  class UiTheme
+  class ItemListPanel
+  class MyItemPanel
+  class FavoritePanel
+  class FlowPanel
+  class RecommendPanel
+  class StatsPanel
+  class UserManagePanel
+  class CategoryPanel
+  class AdminItemPanel
+  class LogPanel
+  class ItemEditDialog
+  class ItemDetailDialog
+  class FlowInitiateDialog
+  class ReviewDialog
+  class CreditDialog
+  class RegisterDialog
+  class ChangePasswordDialog
+  class UserDetailDialog
+  class CategoryEditDialog
+}
+
+package "app 装配层" as app {
+  class Main
+  class AppContext
+}
+
+package "service 业务接口" as service {
+  interface AuthService
+  interface UserService
+  interface ItemService
+  interface SearchService
+  interface FlowService
+  interface ReviewService
+  interface StatsService
+  interface AdminService
+  interface RecommendService
+}
+
+package "service.impl 业务实现" as impl {
+  abstract class AbstractService
+  class AuthServiceImpl
+  class UserServiceImpl
+  class ItemServiceImpl
+  class SearchServiceImpl
+  class FlowServiceImpl
+  class ReviewServiceImpl
+  class StatsServiceImpl
+  class AdminServiceImpl
+  class RecommendServiceImpl
+}
+
+package "pattern 模式" as pattern {
+  interface CreditStrategy
+  class DefaultCreditStrategy
+  class DataChangeBus
+}
+
+package "dao 数据访问接口" as dao {
+  class DaoFactory
+  interface UserDao
+  interface CategoryDao
+  interface ItemDao
+  interface FavoriteDao
+  interface FlowRecordDao
+  interface ReviewDao
+  interface OperationLogDao
+  interface ConfigDao
+}
+
+package "dao.impl JDBC 实现" as daoimpl {
+  abstract class BaseDao
+  interface RowMapper
+  class JdbcUserDao
+  class JdbcCategoryDao
+  class JdbcItemDao
+  class JdbcFavoriteDao
+  class JdbcFlowRecordDao
+  class JdbcReviewDao
+  class JdbcOperationLogDao
+  class JdbcConfigDao
+}
+
+package "db 数据库设施" as db {
+  class DatabaseManager
+  class SchemaInitializer
+  class TransactionTemplate
+  class SqlWork
+}
+
+package "config / util / exception" as support {
+  class ConfigManager
+  class Validator
+  class PasswordUtil
+  class CsvExporter
+  class LogUtil
+  class DateUtil
+  class FileUtil
+  class AppHome
+  class AppException
+  class AuthException
+  class BusinessException
+  class DaoException
+  class ValidationException
+}
+
+package "model 领域模型" as model {
+  class User
+  class Category
+  class Item
+  class Favorite
+  class FlowRecord
+  class Review
+  class OperationLog
+  class ItemSearchCriteria
+  class StatsRow
+}
+
+ui ..> app : 读取当前用户与 Service
+ui ..> service : 调用
+ui ..> model
+app ..> impl : 创建并装配
+app ..> dao
+app ..> db
+app ..> pattern
+impl ..> service : 实现
+impl ..> dao : 读写
+impl ..> db : 事务/连接
+impl ..> pattern : 策略与事件
+impl ..> support : 校验/日志/密码
+dao ..> daoimpl : 工厂创建
+daoimpl ..> db : 获取连接
+daoimpl ..> model
+daoimpl ..> support
+service ..> model
+support ..> model
+@enduml

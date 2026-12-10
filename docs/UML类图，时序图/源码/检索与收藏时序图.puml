@@ -1,0 +1,114 @@
+@startuml
+skinparam backgroundColor #1E1E1E
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 13
+skinparam participantPadding 14
+skinparam participantBackgroundColor #2B2B2B
+skinparam participantBorderColor #666666
+skinparam participantFontColor #F0F0F0
+skinparam actorBackgroundColor #2B2B2B
+skinparam actorBorderColor #666666
+skinparam actorFontColor #F0F0F0
+skinparam sequenceArrowColor #DDDDDD
+skinparam sequenceArrowFontColor #F0F0F0
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #888888
+skinparam sequenceGroupFontColor #EEEEEE
+skinparam sequenceGroupBodyBackgroundColor #242424
+skinparam noteBackgroundColor #333333
+skinparam noteBorderColor #777777
+skinparam noteFontColor #EEEEEE
+
+actor "用户" as user
+participant "ItemListPanel" as market
+participant "FavoritePanel" as favoritePanel
+participant "SearchServiceImpl" as search
+participant "ItemDao" as itemDao
+participant "CategoryDao" as categoryDao
+participant "FavoriteDao" as favoriteDao
+participant "AbstractService" as audit
+participant "DataChangeBus" as bus
+
+note over market
+  界面经 UiTask 在后台线程调用服务，图中省略线程封装。
+end note
+
+== 检索物品 ==
+user -> market : 输入关键词、分类、价格区间、排序方式
+activate market
+market -> market : buildCriteria() 生成 ItemSearchCriteria
+market -> search : search(criteria)
+activate search
+search -> search : 校验价格下限不大于上限
+alt 价格区间非法
+  search --> market : BusinessException("价格下限不能大于上限")
+  market --> user : 状态栏提示
+else 区间合法
+  search -> itemDao : search(criteria)
+  activate itemDao
+  itemDao --> search : List<Item>
+  deactivate itemDao
+  search --> market : List<Item>
+  market --> user : 表格显示结果
+end
+deactivate search
+
+== 加载分类 ==
+market -> search : listCategories(true)
+activate search
+search -> categoryDao : findAll(activeOnly=true)
+activate categoryDao
+categoryDao --> search : List<Category>
+deactivate categoryDao
+search --> market : List<Category>
+market -> market : 保留原选中分类并刷新下拉
+deactivate market
+
+== 收藏物品 ==
+user -> market : 在物品详情中点击「收藏」
+activate market
+market -> search : favorite(userId, itemId)
+activate search
+search -> itemDao : findById(itemId)
+activate itemDao
+itemDao --> search : Optional<Item>
+deactivate itemDao
+alt 物品不存在或不在售
+  search -> audit : audit(FAVORITE_ADD, FAIL, 原因)
+  search --> market : BusinessException
+  market --> user : 提示只能收藏在售物品
+else 物品在售
+  search -> favoriteDao : exists(userId, itemId)
+  activate favoriteDao
+  favoriteDao --> search : true / false
+  deactivate favoriteDao
+  alt 已收藏
+    search --> market : 直接返回（幂等）
+  else 未收藏
+    search -> favoriteDao : add(userId, itemId)
+    search -> audit : audit(FAVORITE_ADD, SUCCESS, 物品编号)
+    search -> bus : publish(ITEM)
+    search --> market : 收藏成功
+    bus -> market : 刷新收藏状态
+    bus -> favoritePanel : 刷新「我的收藏」
+    market --> user : 按钮变为「取消收藏」
+  end
+end
+deactivate search
+deactivate market
+
+== 查看我的收藏 ==
+user -> favoritePanel : 打开「我的收藏」
+activate favoritePanel
+favoritePanel -> search : listFavorites(userId)
+activate search
+search -> itemDao : listFavoriteItems(userId)
+activate itemDao
+itemDao --> search : List<Item>
+deactivate itemDao
+search --> favoritePanel : List<Item>
+favoritePanel --> user : 表格显示收藏列表
+deactivate search
+deactivate favoritePanel
+@enduml

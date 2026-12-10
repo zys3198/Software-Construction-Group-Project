@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">ItemServiceImpl.java</span></div><h1>ItemServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.dao.CategoryDao;
+import com.campus.lowcarbon.dao.ItemDao;
+import com.campus.lowcarbon.dao.OperationLogDao;
+import com.campus.lowcarbon.exception.AppException;
+import com.campus.lowcarbon.exception.BusinessException;
+import com.campus.lowcarbon.exception.ValidationException;
+import com.campus.lowcarbon.model.entity.Category;
+import com.campus.lowcarbon.model.entity.Item;
+import com.campus.lowcarbon.model.enums.ItemStatus;
+import com.campus.lowcarbon.pattern.DataChangeBus;
+import com.campus.lowcarbon.service.ItemService;
+import com.campus.lowcarbon.util.Validator;
+
+import java.util.List;
+
+public class ItemServiceImpl extends AbstractService implements ItemService {
+
+    private final ItemDao itemDao;
+    private final CategoryDao categoryDao;
+
+    public ItemServiceImpl(ItemDao itemDao, CategoryDao categoryDao,
+                           OperationLogDao operationLogDao) {
+<span class="fc" id="L25">        super(operationLogDao);</span>
+<span class="fc" id="L26">        this.itemDao = itemDao;</span>
+<span class="fc" id="L27">        this.categoryDao = categoryDao;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Override
+    public Item publish(Item item, long ownerId) {
+        try {
+<span class="fc" id="L33">            validateItem(item);</span>
+<span class="fc" id="L34">            Category category = categoryDao.findById(item.getCategoryId())</span>
+<span class="fc" id="L35">                    .orElseThrow(() -&gt; new ValidationException(&quot;所选分类不存在&quot;));</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">            if (category.getStatus() != com.campus.lowcarbon.model.enums.CategoryStatus.ACTIVE) {</span>
+<span class="fc" id="L37">                throw new ValidationException(&quot;所选分类已停用，请更换分类&quot;);</span>
+            }
+<span class="fc" id="L39">            item.setOwnerId(ownerId);</span>
+<span class="fc" id="L40">            item.setStatus(ItemStatus.ON_SALE);</span>
+<span class="fc" id="L41">            item.setTags(Validator.normalizeTags(item.getTags()));</span>
+<span class="fc" id="L42">            long id = itemDao.insert(item);</span>
+<span class="fc" id="L43">            item.setId(id);</span>
+<span class="fc" id="L44">            audit(ownerId, &quot;ITEM_PUBLISH&quot;, &quot;ITEM&quot;, id, &quot;发布物品：&quot; + item.getTitle(), true);</span>
+<span class="fc" id="L45">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L46">            return item;</span>
+<span class="fc" id="L47">        } catch (AppException e) {</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            audit(ownerId, &quot;ITEM_PUBLISH&quot;, &quot;ITEM&quot;, item == null ? null : item.getId(),</span>
+<span class="fc" id="L49">                    &quot;发布失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L50">            throw e;</span>
+        }
+    }
+
+    @Override
+    public void update(Item item, long operatorId) {
+        try {
+<span class="fc" id="L57">            Item existing = itemDao.findById(item.getId())</span>
+<span class="fc" id="L58">                    .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (existing.getOwnerId() != operatorId) {</span>
+<span class="fc" id="L60">                throw new BusinessException(&quot;只能修改自己发布的物品&quot;);</span>
+            }
+<span class="fc bfc" id="L62" title="All 2 branches covered.">            if (existing.getStatus() != ItemStatus.ON_SALE</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">                    &amp;&amp; existing.getStatus() != ItemStatus.OFF_SHELF) {</span>
+<span class="fc" id="L64">                throw new BusinessException(&quot;当前状态的物品不允许修改&quot;);</span>
+            }
+<span class="fc" id="L66">            validateItem(item);</span>
+<span class="fc" id="L67">            categoryDao.findById(item.getCategoryId())</span>
+<span class="fc" id="L68">                    .orElseThrow(() -&gt; new ValidationException(&quot;所选分类不存在&quot;));</span>
+<span class="fc" id="L69">            item.setTags(Validator.normalizeTags(item.getTags()));</span>
+<span class="fc" id="L70">            itemDao.update(item);</span>
+<span class="fc" id="L71">            audit(operatorId, &quot;ITEM_UPDATE&quot;, &quot;ITEM&quot;, item.getId(), &quot;修改物品：&quot; + item.getTitle(), true);</span>
+<span class="fc" id="L72">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L73">        } catch (AppException e) {</span>
+<span class="fc" id="L74">            audit(operatorId, &quot;ITEM_UPDATE&quot;, &quot;ITEM&quot;, item.getId(),</span>
+<span class="fc" id="L75">                    &quot;修改失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L76">            throw e;</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">    }</span>
+
+    @Override
+    public void offShelf(long itemId, long operatorId, String reason) {
+        try {
+<span class="fc" id="L83">            Item item = itemDao.findById(itemId)</span>
+<span class="fc" id="L84">                    .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (item.getOwnerId() != operatorId) {</span>
+<span class="fc" id="L86">                throw new BusinessException(&quot;只能下架自己发布的物品&quot;);</span>
+            }
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (item.getStatus() == ItemStatus.LOCKED) {</span>
+<span class="fc" id="L89">                throw new BusinessException(&quot;物品正在沟通中，请先取消对应流转&quot;);</span>
+            }
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (item.getStatus() != ItemStatus.ON_SALE) {</span>
+<span class="fc" id="L92">                throw new BusinessException(&quot;只有可流转的物品可以下架&quot;);</span>
+            }
+<span class="fc bfc" id="L94" title="All 4 branches covered.">            String finalReason = reason == null || reason.isBlank() ? &quot;发布者主动下架&quot; : reason.trim();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            if (finalReason.length() &gt; 200) {</span>
+<span class="fc" id="L96">                throw new ValidationException(&quot;下架原因不能超过 200 个字&quot;);</span>
+            }
+<span class="fc" id="L98">            itemDao.updateStatus(itemId, ItemStatus.OFF_SHELF, finalReason);</span>
+<span class="fc" id="L99">            audit(operatorId, &quot;ITEM_OFF_SHELF&quot;, &quot;ITEM&quot;, itemId, &quot;下架原因：&quot; + finalReason, true);</span>
+<span class="fc" id="L100">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L101">        } catch (AppException e) {</span>
+<span class="fc" id="L102">            audit(operatorId, &quot;ITEM_OFF_SHELF&quot;, &quot;ITEM&quot;, itemId,</span>
+<span class="fc" id="L103">                    &quot;下架失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L104">            throw e;</span>
+<span class="fc" id="L105">        }</span>
+<span class="fc" id="L106">    }</span>
+
+    @Override
+    public void relist(long itemId, long operatorId) {
+        try {
+<span class="fc" id="L111">            Item item = itemDao.findById(itemId)</span>
+<span class="pc" id="L112">                    .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (item.getOwnerId() != operatorId) {</span>
+<span class="fc" id="L114">                throw new BusinessException(&quot;只能重新上架自己发布的物品&quot;);</span>
+            }
+<span class="fc bfc" id="L116" title="All 2 branches covered.">            if (item.getStatus() != ItemStatus.OFF_SHELF) {</span>
+<span class="fc" id="L117">                throw new BusinessException(&quot;只有已下架的物品可以重新上架&quot;);</span>
+            }
+<span class="fc" id="L119">            itemDao.updateStatus(itemId, ItemStatus.ON_SALE, null);</span>
+<span class="fc" id="L120">            audit(operatorId, &quot;ITEM_RELIST&quot;, &quot;ITEM&quot;, itemId, &quot;重新上架&quot;, true);</span>
+<span class="fc" id="L121">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L122">        } catch (AppException e) {</span>
+<span class="fc" id="L123">            audit(operatorId, &quot;ITEM_RELIST&quot;, &quot;ITEM&quot;, itemId,</span>
+<span class="fc" id="L124">                    &quot;重新上架失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L125">            throw e;</span>
+<span class="fc" id="L126">        }</span>
+<span class="fc" id="L127">    }</span>
+
+    @Override
+    public List&lt;Item&gt; listMyItems(long ownerId, ItemStatus status) {
+<span class="fc" id="L131">        return itemDao.listByOwner(ownerId, status);</span>
+    }
+
+    @Override
+    public Item get(long itemId) {
+<span class="fc" id="L136">        return itemDao.findById(itemId)</span>
+<span class="fc" id="L137">                .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+    }
+
+    private void validateItem(Item item) {
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (item == null) {</span>
+<span class="fc" id="L142">            throw new ValidationException(&quot;物品信息不能为空&quot;);</span>
+        }
+<span class="fc" id="L144">        Validator.validateTitle(item.getTitle());</span>
+<span class="fc" id="L145">        Validator.validateDescription(item.getDescription());</span>
+<span class="fc" id="L146">        Validator.validatePrice(item.getPrice());</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (item.getTradeMode() == null) {</span>
+<span class="fc" id="L148">            throw new ValidationException(&quot;请选择流转方式&quot;);</span>
+        }
+<span class="fc" id="L150">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

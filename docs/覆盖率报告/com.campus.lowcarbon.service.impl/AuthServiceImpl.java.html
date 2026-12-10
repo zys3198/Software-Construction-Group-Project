@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">AuthServiceImpl.java</span></div><h1>AuthServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.config.ConfigManager;
+import com.campus.lowcarbon.dao.OperationLogDao;
+import com.campus.lowcarbon.dao.UserDao;
+import com.campus.lowcarbon.exception.AppException;
+import com.campus.lowcarbon.exception.AuthException;
+import com.campus.lowcarbon.exception.ValidationException;
+import com.campus.lowcarbon.model.entity.User;
+import com.campus.lowcarbon.model.enums.Role;
+import com.campus.lowcarbon.model.enums.UserStatus;
+import com.campus.lowcarbon.pattern.DataChangeBus;
+import com.campus.lowcarbon.service.AuthService;
+import com.campus.lowcarbon.util.DateUtil;
+import com.campus.lowcarbon.util.LogUtil;
+import com.campus.lowcarbon.util.PasswordUtil;
+import com.campus.lowcarbon.util.Validator;
+
+public class AuthServiceImpl extends AbstractService implements AuthService {
+
+    private final UserDao userDao;
+
+    public AuthServiceImpl(UserDao userDao, OperationLogDao operationLogDao) {
+<span class="fc" id="L24">        super(operationLogDao);</span>
+<span class="fc" id="L25">        this.userDao = userDao;</span>
+<span class="fc" id="L26">    }</span>
+
+    @Override
+    public User login(String username, String password) {
+<span class="pc bpc" id="L30" title="2 of 8 branches missed.">        if (username == null || username.isBlank() || password == null || password.isEmpty()) {</span>
+<span class="fc" id="L31">            throw new AuthException(&quot;请输入用户名和密码&quot;);</span>
+        }
+<span class="fc" id="L33">        User user = userDao.findByUsername(username.trim()).orElse(null);</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L35">            audit(null, &quot;LOGIN&quot;, &quot;USER&quot;, null, &quot;用户名不存在：&quot; + username.trim(), false);</span>
+<span class="fc" id="L36">            throw new AuthException(&quot;用户名或密码错误&quot;);</span>
+        }
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (user.getStatus() == UserStatus.DISABLED) {</span>
+<span class="fc" id="L39">            audit(user.getId(), &quot;LOGIN&quot;, &quot;USER&quot;, user.getId(), &quot;账号已禁用&quot;, false);</span>
+<span class="fc" id="L40">            throw new AuthException(&quot;账号已被禁用，请联系管理员&quot;);</span>
+        }
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (!PasswordUtil.matches(password, user.getSalt(), user.getPasswordHash())) {</span>
+<span class="fc" id="L43">            audit(user.getId(), &quot;LOGIN&quot;, &quot;USER&quot;, user.getId(), &quot;密码错误&quot;, false);</span>
+<span class="fc" id="L44">            throw new AuthException(&quot;用户名或密码错误&quot;);</span>
+        }
+<span class="fc" id="L46">        audit(user.getId(), &quot;LOGIN&quot;, &quot;USER&quot;, user.getId(), &quot;登录成功&quot;, true);</span>
+<span class="fc" id="L47">        return user;</span>
+    }
+
+    @Override
+    public User register(String username, String password, String confirmPassword) {
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        String name = username == null ? &quot;&quot; : username.trim();</span>
+        try {
+<span class="fc" id="L54">            Validator.validateUsername(name);</span>
+<span class="fc" id="L55">            Validator.validatePassword(password);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">            if (!password.equals(confirmPassword)) {</span>
+<span class="fc" id="L57">                throw new ValidationException(&quot;两次输入的密码不一致&quot;);</span>
+            }
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (userDao.findByUsername(name).isPresent()) {</span>
+<span class="fc" id="L60">                throw new ValidationException(&quot;用户名已存在，请更换&quot;);</span>
+            }
+<span class="fc" id="L62">            String salt = PasswordUtil.newSalt();</span>
+<span class="fc" id="L63">            User user = new User();</span>
+<span class="fc" id="L64">            user.setUsername(name);</span>
+<span class="fc" id="L65">            user.setSalt(salt);</span>
+<span class="fc" id="L66">            user.setPasswordHash(PasswordUtil.hash(salt, password));</span>
+<span class="fc" id="L67">            user.setRole(Role.USER);</span>
+<span class="fc" id="L68">            int defaultCredit = ConfigManager.getInstance().getInt(&quot;credit.default&quot;, 100);</span>
+<span class="fc" id="L69">            user.setCreditScore(Math.max(0, Math.min(100, defaultCredit)));</span>
+<span class="fc" id="L70">            user.setStatus(UserStatus.ACTIVE);</span>
+<span class="fc" id="L71">            user.setCreatedAt(DateUtil.parse(DateUtil.nowText()));</span>
+<span class="fc" id="L72">            long id = userDao.insert(user);</span>
+<span class="fc" id="L73">            user.setId(id);</span>
+<span class="fc" id="L74">            audit(id, &quot;REGISTER&quot;, &quot;USER&quot;, id, &quot;注册成功：&quot; + name, true);</span>
+<span class="fc" id="L75">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.USER);</span>
+<span class="fc" id="L76">            return user;</span>
+<span class="fc" id="L77">        } catch (AppException e) {</span>
+<span class="fc" id="L78">            audit(null, &quot;REGISTER&quot;, &quot;USER&quot;, null, &quot;注册失败：&quot; + name + &quot;；&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L79">            throw e;</span>
+        }
+    }
+
+    @Override
+    public void changePassword(long userId, String oldPassword, String newPassword) {
+<span class="fc" id="L85">        User user = userDao.findById(userId)</span>
+<span class="fc" id="L86">                .orElseThrow(() -&gt; new AuthException(&quot;用户不存在&quot;));</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (!PasswordUtil.matches(oldPassword, user.getSalt(), user.getPasswordHash())) {</span>
+<span class="fc" id="L88">            audit(userId, &quot;PASSWORD_CHANGE&quot;, &quot;USER&quot;, userId, &quot;旧密码错误&quot;, false);</span>
+<span class="fc" id="L89">            throw new AuthException(&quot;旧密码不正确&quot;);</span>
+        }
+<span class="fc" id="L91">        Validator.validatePassword(newPassword);</span>
+<span class="fc" id="L92">        String salt = PasswordUtil.newSalt();</span>
+<span class="fc" id="L93">        userDao.updatePassword(userId, PasswordUtil.hash(salt, newPassword), salt);</span>
+<span class="fc" id="L94">        audit(userId, &quot;PASSWORD_CHANGE&quot;, &quot;USER&quot;, userId, &quot;修改密码成功&quot;, true);</span>
+<span class="fc" id="L95">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.USER);</span>
+<span class="fc" id="L96">        LogUtil.info(&quot;用户修改密码成功：&quot; + user.getUsername());</span>
+<span class="fc" id="L97">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

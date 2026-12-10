@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReviewServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">ReviewServiceImpl.java</span></div><h1>ReviewServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.config.ConfigManager;
+import com.campus.lowcarbon.dao.FlowRecordDao;
+import com.campus.lowcarbon.dao.OperationLogDao;
+import com.campus.lowcarbon.dao.ReviewDao;
+import com.campus.lowcarbon.dao.UserDao;
+import com.campus.lowcarbon.db.TransactionTemplate;
+import com.campus.lowcarbon.exception.AppException;
+import com.campus.lowcarbon.exception.BusinessException;
+import com.campus.lowcarbon.model.entity.FlowRecord;
+import com.campus.lowcarbon.model.entity.Review;
+import com.campus.lowcarbon.model.entity.User;
+import com.campus.lowcarbon.model.enums.FlowStatus;
+import com.campus.lowcarbon.pattern.CreditStrategy;
+import com.campus.lowcarbon.pattern.DataChangeBus;
+import com.campus.lowcarbon.service.ReviewService;
+import com.campus.lowcarbon.util.Validator;
+
+import java.util.List;
+
+public class ReviewServiceImpl extends AbstractService implements ReviewService {
+
+    private final FlowRecordDao flowRecordDao;
+    private final ReviewDao reviewDao;
+    private final UserDao userDao;
+    private final CreditStrategy creditStrategy;
+    private final TransactionTemplate transactionTemplate;
+
+    public ReviewServiceImpl(FlowRecordDao flowRecordDao, ReviewDao reviewDao, UserDao userDao,
+                             CreditStrategy creditStrategy, TransactionTemplate transactionTemplate,
+                             OperationLogDao operationLogDao) {
+<span class="fc" id="L33">        super(operationLogDao);</span>
+<span class="fc" id="L34">        this.flowRecordDao = flowRecordDao;</span>
+<span class="fc" id="L35">        this.reviewDao = reviewDao;</span>
+<span class="fc" id="L36">        this.userDao = userDao;</span>
+<span class="fc" id="L37">        this.creditStrategy = creditStrategy;</span>
+<span class="fc" id="L38">        this.transactionTemplate = transactionTemplate;</span>
+<span class="fc" id="L39">    }</span>
+
+    @Override
+    public void submit(long flowId, long reviewerId, int rating, String comment) {
+        try {
+<span class="fc" id="L44">            Validator.validateRating(rating);</span>
+<span class="fc" id="L45">            Validator.validateComment(comment);</span>
+<span class="fc" id="L46">            FlowRecord flow = flowRecordDao.findById(flowId)</span>
+<span class="fc" id="L47">                    .orElseThrow(() -&gt; new BusinessException(&quot;流转记录不存在&quot;));</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (flow.getStatus() != FlowStatus.COMPLETED) {</span>
+<span class="fc" id="L49">                throw new BusinessException(&quot;只有已完成的流转才能评价&quot;);</span>
+            }
+<span class="fc bfc" id="L51" title="All 4 branches covered.">            if (flow.getBuyerId() != reviewerId &amp;&amp; flow.getSellerId() != reviewerId) {</span>
+<span class="fc" id="L52">                throw new BusinessException(&quot;只有流转双方可以评价&quot;);</span>
+            }
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (reviewDao.existsByFlowAndReviewer(flowId, reviewerId)) {</span>
+<span class="fc" id="L55">                throw new BusinessException(&quot;你已评价过本次流转&quot;);</span>
+            }
+<span class="fc bfc" id="L57" title="All 2 branches covered.">            long revieweeId = flow.getBuyerId() == reviewerId ? flow.getSellerId() : flow.getBuyerId();</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">            if (revieweeId == reviewerId) {</span>
+<span class="nc" id="L59">                throw new BusinessException(&quot;不能评价自己&quot;);</span>
+            }
+<span class="fc" id="L61">            int window = ConfigManager.getInstance().getInt(&quot;credit.recent.window&quot;, 10);</span>
+<span class="fc" id="L62">            transactionTemplate.execute(() -&gt; {</span>
+<span class="fc" id="L63">                Review review = new Review();</span>
+<span class="fc" id="L64">                review.setFlowId(flowId);</span>
+<span class="fc" id="L65">                review.setReviewerId(reviewerId);</span>
+<span class="fc" id="L66">                review.setRevieweeId(revieweeId);</span>
+<span class="fc" id="L67">                review.setRating(rating);</span>
+<span class="pc bpc" id="L68" title="1 of 4 branches missed.">                review.setComment(comment == null || comment.isBlank() ? null : comment.trim());</span>
+<span class="fc" id="L69">                reviewDao.insert(review);</span>
+
+<span class="fc" id="L71">                double average = reviewDao.averageRecentRating(revieweeId, window);</span>
+<span class="fc" id="L72">                User reviewee = userDao.findById(revieweeId)</span>
+<span class="pc" id="L73">                        .orElseThrow(() -&gt; new BusinessException(&quot;被评价用户不存在&quot;));</span>
+<span class="fc" id="L74">                int newCredit = creditStrategy.adjust(reviewee.getCreditScore(), average);</span>
+<span class="fc" id="L75">                userDao.updateCredit(revieweeId, newCredit);</span>
+<span class="fc" id="L76">                audit(reviewerId, &quot;REVIEW_SUBMIT&quot;, &quot;FLOW&quot;, flowId,</span>
+<span class="fc" id="L77">                        &quot;评价用户 &quot; + reviewee.getUsername() + &quot;，评分 &quot; + rating</span>
+<span class="fc" id="L78">                                + &quot;，信用分 &quot; + reviewee.getCreditScore() + &quot; -&gt; &quot; + newCredit, true);</span>
+<span class="fc" id="L79">            });</span>
+<span class="fc" id="L80">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.REVIEW);</span>
+<span class="fc" id="L81">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.USER);</span>
+<span class="fc" id="L82">        } catch (AppException e) {</span>
+<span class="fc" id="L83">            audit(reviewerId, &quot;REVIEW_SUBMIT&quot;, &quot;FLOW&quot;, flowId, &quot;评价失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L84">            throw e;</span>
+<span class="fc" id="L85">        }</span>
+<span class="fc" id="L86">    }</span>
+
+    @Override
+    public List&lt;Review&gt; listByReviewee(long userId) {
+<span class="fc" id="L90">        return reviewDao.listByReviewee(userId);</span>
+    }
+
+    @Override
+    public boolean hasReviewed(long flowId, long reviewerId) {
+<span class="fc" id="L95">        return reviewDao.existsByFlowAndReviewer(flowId, reviewerId);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

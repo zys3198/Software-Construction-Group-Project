@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FlowServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">低碳校园资源循环流转桌面系统</a> &gt; <a href="index.source.html" class="el_package">com.campus.lowcarbon.service.impl</a> &gt; <span class="el_source">FlowServiceImpl.java</span></div><h1>FlowServiceImpl.java</h1><pre class="source lang-java linenums">package com.campus.lowcarbon.service.impl;
+
+import com.campus.lowcarbon.dao.FlowRecordDao;
+import com.campus.lowcarbon.dao.ItemDao;
+import com.campus.lowcarbon.dao.OperationLogDao;
+import com.campus.lowcarbon.db.TransactionTemplate;
+import com.campus.lowcarbon.exception.AppException;
+import com.campus.lowcarbon.exception.BusinessException;
+import com.campus.lowcarbon.exception.ValidationException;
+import com.campus.lowcarbon.model.entity.FlowRecord;
+import com.campus.lowcarbon.model.entity.Item;
+import com.campus.lowcarbon.model.enums.FlowStatus;
+import com.campus.lowcarbon.model.enums.ItemStatus;
+import com.campus.lowcarbon.model.enums.TradeMode;
+import com.campus.lowcarbon.model.enums.TradeType;
+import com.campus.lowcarbon.pattern.DataChangeBus;
+import com.campus.lowcarbon.service.FlowService;
+import com.campus.lowcarbon.util.DateUtil;
+import com.campus.lowcarbon.util.Validator;
+
+import java.util.List;
+
+public class FlowServiceImpl extends AbstractService implements FlowService {
+
+    private final ItemDao itemDao;
+    private final FlowRecordDao flowRecordDao;
+    private final TransactionTemplate transactionTemplate;
+
+    public FlowServiceImpl(ItemDao itemDao, FlowRecordDao flowRecordDao,
+                           TransactionTemplate transactionTemplate,
+                           OperationLogDao operationLogDao) {
+<span class="fc" id="L32">        super(operationLogDao);</span>
+<span class="fc" id="L33">        this.itemDao = itemDao;</span>
+<span class="fc" id="L34">        this.flowRecordDao = flowRecordDao;</span>
+<span class="fc" id="L35">        this.transactionTemplate = transactionTemplate;</span>
+<span class="fc" id="L36">    }</span>
+
+    @Override
+    public FlowRecord initiate(long itemId, long buyerId, String message) {
+        try {
+<span class="fc" id="L41">            Validator.validateMessage(message);</span>
+<span class="fc" id="L42">            Item item = itemDao.findById(itemId)</span>
+<span class="fc" id="L43">                    .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (item.getOwnerId() == buyerId) {</span>
+<span class="fc" id="L45">                throw new BusinessException(&quot;不能对自己发布的物品发起意向&quot;);</span>
+            }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            if (item.getStatus() != ItemStatus.ON_SALE) {</span>
+<span class="fc" id="L48">                throw new BusinessException(&quot;该物品当前不可流转&quot;);</span>
+            }
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            if (flowRecordDao.findActiveByItemAndBuyer(itemId, buyerId).isPresent()) {</span>
+<span class="fc" id="L51">                throw new BusinessException(&quot;你已经对该物品发起过意向，请等待处理&quot;);</span>
+            }
+<span class="fc" id="L53">            FlowRecord record = new FlowRecord();</span>
+<span class="fc" id="L54">            record.setItemId(itemId);</span>
+<span class="fc" id="L55">            record.setBuyerId(buyerId);</span>
+<span class="fc" id="L56">            record.setSellerId(item.getOwnerId());</span>
+<span class="fc" id="L57">            record.setStatus(FlowStatus.PENDING);</span>
+<span class="pc bpc" id="L58" title="1 of 4 branches missed.">            record.setMessage(message == null || message.isBlank() ? null : message.trim());</span>
+<span class="fc" id="L59">            long id = flowRecordDao.insert(record);</span>
+<span class="fc" id="L60">            record.setId(id);</span>
+<span class="fc" id="L61">            audit(buyerId, &quot;FLOW_INITIATE&quot;, &quot;FLOW&quot;, id, &quot;物品：&quot; + item.getTitle(), true);</span>
+<span class="fc" id="L62">            DataChangeBus.getInstance().publish(DataChangeBus.Topic.FLOW);</span>
+<span class="fc" id="L63">            return record;</span>
+<span class="fc" id="L64">        } catch (AppException e) {</span>
+<span class="fc" id="L65">            audit(buyerId, &quot;FLOW_INITIATE&quot;, &quot;ITEM&quot;, itemId, &quot;发起意向失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L66">            throw e;</span>
+        }
+    }
+
+    @Override
+    public void accept(long flowId, long sellerId) {
+<span class="fc" id="L72">        executeFlowAction(&quot;FLOW_ACCEPT&quot;, flowId, sellerId, () -&gt; {</span>
+<span class="fc" id="L73">            FlowRecord flow = requireFlow(flowId);</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            if (flow.getStatus() != FlowStatus.PENDING) {</span>
+<span class="fc" id="L75">                throw new BusinessException(&quot;只有待确认的意向可以接受&quot;);</span>
+            }
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (flow.getSellerId() != sellerId) {</span>
+<span class="fc" id="L78">                throw new BusinessException(&quot;只有物品发布者可以处理意向&quot;);</span>
+            }
+<span class="fc" id="L80">            Item item = itemDao.findById(flow.getItemId())</span>
+<span class="pc" id="L81">                    .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">            if (item.getStatus() != ItemStatus.ON_SALE) {</span>
+<span class="nc" id="L83">                throw new BusinessException(&quot;物品当前状态不允许接受意向&quot;);</span>
+            }
+<span class="fc" id="L85">            flowRecordDao.updateStatus(flowId, FlowStatus.NEGOTIATING, null, null, null);</span>
+<span class="fc" id="L86">            itemDao.updateStatus(item.getId(), ItemStatus.LOCKED, null);</span>
+<span class="fc" id="L87">            flowRecordDao.cancelOtherPending(item.getId(), flowId, &quot;物品已被其他意向锁定&quot;);</span>
+<span class="fc" id="L88">            audit(sellerId, &quot;FLOW_ACCEPT&quot;, &quot;FLOW&quot;, flowId, &quot;接受意向：&quot; + item.getTitle(), true);</span>
+<span class="fc" id="L89">        });</span>
+<span class="fc" id="L90">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.FLOW);</span>
+<span class="fc" id="L91">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L92">    }</span>
+
+    @Override
+    public void reject(long flowId, long sellerId, String reason) {
+<span class="fc" id="L96">        String finalReason = requireReason(reason, &quot;请填写拒绝原因&quot;);</span>
+<span class="fc" id="L97">        executeFlowAction(&quot;FLOW_REJECT&quot;, flowId, sellerId, () -&gt; {</span>
+<span class="fc" id="L98">            FlowRecord flow = requireFlow(flowId);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            if (flow.getStatus() != FlowStatus.PENDING) {</span>
+<span class="fc" id="L100">                throw new BusinessException(&quot;只有待确认的意向可以拒绝&quot;);</span>
+            }
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            if (flow.getSellerId() != sellerId) {</span>
+<span class="fc" id="L103">                throw new BusinessException(&quot;只有物品发布者可以处理意向&quot;);</span>
+            }
+<span class="fc" id="L105">            flowRecordDao.updateStatus(flowId, FlowStatus.CANCELLED, finalReason, null, null);</span>
+<span class="fc" id="L106">            audit(sellerId, &quot;FLOW_REJECT&quot;, &quot;FLOW&quot;, flowId, &quot;拒绝原因：&quot; + finalReason, true);</span>
+<span class="fc" id="L107">        });</span>
+<span class="fc" id="L108">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.FLOW);</span>
+<span class="fc" id="L109">    }</span>
+
+    @Override
+    public void complete(long flowId, long sellerId, TradeType tradeType) {
+<span class="fc" id="L113">        executeFlowAction(&quot;FLOW_COMPLETE&quot;, flowId, sellerId, () -&gt; {</span>
+<span class="fc" id="L114">            FlowRecord flow = requireFlow(flowId);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">            if (flow.getStatus() != FlowStatus.NEGOTIATING) {</span>
+<span class="fc" id="L116">                throw new BusinessException(&quot;只有沟通中的意向可以完成&quot;);</span>
+            }
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (flow.getSellerId() != sellerId) {</span>
+<span class="fc" id="L119">                throw new BusinessException(&quot;只有物品发布者可以完成流转&quot;);</span>
+            }
+<span class="fc" id="L121">            Item item = itemDao.findById(flow.getItemId())</span>
+<span class="pc" id="L122">                    .orElseThrow(() -&gt; new BusinessException(&quot;物品不存在&quot;));</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">            if (item.getStatus() != ItemStatus.LOCKED) {</span>
+<span class="nc" id="L124">                throw new BusinessException(&quot;物品当前状态不允许完成流转&quot;);</span>
+            }
+<span class="fc" id="L126">            TradeType finalType = resolveTradeType(item.getTradeMode(), tradeType);</span>
+<span class="fc" id="L127">            flowRecordDao.updateStatus(flowId, FlowStatus.COMPLETED, null, finalType,</span>
+<span class="fc" id="L128">                    DateUtil.nowText());</span>
+<span class="fc" id="L129">            itemDao.updateStatus(item.getId(), ItemStatus.COMPLETED, null);</span>
+<span class="fc" id="L130">            audit(sellerId, &quot;FLOW_COMPLETE&quot;, &quot;FLOW&quot;, flowId,</span>
+<span class="fc" id="L131">                    &quot;完成流转：&quot; + item.getTitle() + &quot;，方式：&quot; + finalType.getLabel(), true);</span>
+<span class="fc" id="L132">        });</span>
+<span class="fc" id="L133">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.FLOW);</span>
+<span class="fc" id="L134">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L135">    }</span>
+
+    @Override
+    public void cancel(long flowId, long userId, String reason) {
+<span class="fc" id="L139">        String finalReason = requireReason(reason, &quot;请填写取消原因&quot;);</span>
+<span class="fc" id="L140">        executeFlowAction(&quot;FLOW_CANCEL&quot;, flowId, userId, () -&gt; {</span>
+<span class="fc" id="L141">            FlowRecord flow = requireFlow(flowId);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            if (!flow.getStatus().isActive()) {</span>
+<span class="fc" id="L143">                throw new BusinessException(&quot;当前状态不允许取消&quot;);</span>
+            }
+<span class="fc bfc" id="L145" title="All 4 branches covered.">            if (flow.getBuyerId() != userId &amp;&amp; flow.getSellerId() != userId) {</span>
+<span class="fc" id="L146">                throw new BusinessException(&quot;只有流转双方可以取消&quot;);</span>
+            }
+<span class="fc" id="L148">            flowRecordDao.updateStatus(flowId, FlowStatus.CANCELLED, finalReason, null, null);</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">            if (flow.getStatus() == FlowStatus.NEGOTIATING) {</span>
+<span class="fc" id="L150">                itemDao.findById(flow.getItemId()).ifPresent(item -&gt; {</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">                    if (item.getStatus() == ItemStatus.LOCKED) {</span>
+<span class="fc" id="L152">                        itemDao.updateStatus(item.getId(), ItemStatus.ON_SALE, null);</span>
+                    }
+<span class="fc" id="L154">                });</span>
+            }
+<span class="fc" id="L156">            audit(userId, &quot;FLOW_CANCEL&quot;, &quot;FLOW&quot;, flowId, &quot;取消原因：&quot; + finalReason, true);</span>
+<span class="fc" id="L157">        });</span>
+<span class="fc" id="L158">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.FLOW);</span>
+<span class="fc" id="L159">        DataChangeBus.getInstance().publish(DataChangeBus.Topic.ITEM);</span>
+<span class="fc" id="L160">    }</span>
+
+    @Override
+    public List&lt;FlowRecord&gt; listInitiated(long userId) {
+<span class="fc" id="L164">        return flowRecordDao.listByBuyer(userId);</span>
+    }
+
+    @Override
+    public List&lt;FlowRecord&gt; listReceived(long userId) {
+<span class="fc" id="L169">        return flowRecordDao.listBySeller(userId);</span>
+    }
+
+    @Override
+    public FlowRecord get(long flowId) {
+<span class="fc" id="L174">        return requireFlow(flowId);</span>
+    }
+
+    private void executeFlowAction(String action, long flowId, long userId, Runnable work) {
+        try {
+<span class="fc" id="L179">            transactionTemplate.execute(work);</span>
+<span class="fc" id="L180">        } catch (AppException e) {</span>
+<span class="fc" id="L181">            audit(userId, action, &quot;FLOW&quot;, flowId, &quot;失败：&quot; + e.getMessage(), false);</span>
+<span class="fc" id="L182">            throw e;</span>
+<span class="fc" id="L183">        }</span>
+<span class="fc" id="L184">    }</span>
+
+    private FlowRecord requireFlow(long flowId) {
+<span class="fc" id="L187">        return flowRecordDao.findById(flowId)</span>
+<span class="fc" id="L188">                .orElseThrow(() -&gt; new BusinessException(&quot;流转记录不存在&quot;));</span>
+    }
+
+    private String requireReason(String reason, String message) {
+<span class="pc bpc" id="L192" title="1 of 4 branches missed.">        if (reason == null || reason.isBlank()) {</span>
+<span class="fc" id="L193">            throw new ValidationException(message);</span>
+        }
+<span class="fc" id="L195">        String value = reason.trim();</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        if (value.length() &gt; 200) {</span>
+<span class="fc" id="L197">            throw new ValidationException(&quot;原因不能超过 200 个字&quot;);</span>
+        }
+<span class="fc" id="L199">        return value;</span>
+    }
+
+    private TradeType resolveTradeType(TradeMode mode, TradeType requested) {
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        if (mode == TradeMode.SELL) {</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">            if (requested == TradeType.EXCHANGE) {</span>
+<span class="fc" id="L205">                throw new BusinessException(&quot;该物品只支持售卖&quot;);</span>
+            }
+<span class="fc" id="L207">            return TradeType.SELL;</span>
+        }
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (mode == TradeMode.EXCHANGE) {</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">            if (requested == TradeType.SELL) {</span>
+<span class="fc" id="L211">                throw new BusinessException(&quot;该物品只支持交换&quot;);</span>
+            }
+<span class="fc" id="L213">            return TradeType.EXCHANGE;</span>
+        }
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if (requested == null) {</span>
+<span class="fc" id="L216">            throw new BusinessException(&quot;该物品同时支持售卖和交换，请选择交易方式&quot;);</span>
+        }
+<span class="fc" id="L218">        return requested;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
